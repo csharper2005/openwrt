@@ -83,6 +83,7 @@ platform_do_upgrade() {
   genexis,rodimus_r1 |\
   genexis,zephyr |\
   mitrastar,gpt-2742gx4x5v6 |\
+  raisecom,dr5374 |\
   tplink,ex530v-v1 |\
   tplink,xx230v-v1)
     fit_do_upgrade "$1"
@@ -113,6 +114,7 @@ platform_check_image() {
   genexis,rodimus_r1 |\
   genexis,zephyr |\
   mitrastar,gpt-2742gx4x5v6 |\
+  raisecom,dr5374 |\
   tplink,ex530v-v1 |\
   tplink,xx230v-v1)
     fit_check_image "$1"
