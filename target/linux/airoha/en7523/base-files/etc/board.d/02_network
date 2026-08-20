@@ -20,6 +20,7 @@ setup_interfaces()
     ucidef_set_interface_wan "pon0" "dhcp"
     ;;
   fiberhome,sr1041f | \
+  raisecom,dr5364 | \
   raisecom,dr5374)
     ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
     ;;

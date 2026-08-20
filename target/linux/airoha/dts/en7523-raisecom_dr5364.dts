@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later OR MIT */
+
+#include "en7523-raisecom_dr5374.dts"
+
+/ {
+	model = "Raisecom DR5364";
+	compatible = "raisecom,dr5364", "airoha,en7523";
+};
+
+/*
+ * External Realtek RTL8221B-VB-CG 2.5G PHY on the switch MDIO bus at
+ * address 7, serving as the WAN port via GDM2/PON serdes.
+ */
+&mdio {
+	rtl8221b: ethernet-phy@7 {
+		compatible = "ethernet-phy-ieee802.3-c22";
+		reg = <7>;
+		phy-mode = "2500base-x";
+		reset-gpios = <&pinctrl 20 GPIO_ACTIVE_LOW>;
+		reset-assert-us = <12000>;
+		reset-deassert-us = <70000>;
+		pause;
+	};
+};
+
+/* PON serdes: bring up the HSGMII / 2500base-x link to the 2.5G WAN PHY */
+&pon_pcs {
+	status = "okay";
+};
+
+/*
+ * WAN: Realtek RTL8221B-VB-CG 2.5G PHY (MDIO address 7 on the switch MDIO
+ * bus), attached to GDM2 through the PON serdes. The vendor firmware brings
+ * this path up as "ae_wan" with HSGMII (2.5G).
+ */
+&gdm2 {
+	status = "okay";
+
+	phy-mode = "2500base-x";
+	phy-handle = <&rtl8221b>;
+
+	nvmem-cells = <&ubootenv_ethaddr 1>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "wan";
+};
+
+/*
+ * DR5364 has 3 GE LAN ports on gsw_port2..4 (inherited as lan1..lan3 from
+ * DR5374). gsw_port1 is unpopulated but must stay enabled for switch init
+ * to succeed; just drop the "wan" label inherited from DR5374 so it doesn't
+ * clash with the GDM2 WAN interface.
+ */
+&gsw_port1 {
+	/delete-property/ label;
+};
+
+&usb0 {
+	status = "okay";
+};

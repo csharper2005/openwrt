@@ -143,6 +143,17 @@ define Device/mitrastar_gpt-2742gx4x5v6
 endef
 TARGET_DEVICES += mitrastar_gpt-2742gx4x5v6
 
+define Device/raisecom_dr5364
+  $(Device/FitImage)
+  DEVICE_VENDOR := Raisecom
+  DEVICE_MODEL := dr5364
+  DEVICE_PACKAGES += kmod-usb-ohci kmod-usb2 \
+                     hostapd-mbedtls wpa-supplicant-mbedtls \
+                     kmod-mt7915e kmod-mt7916-firmware \
+                     kmod-mdio-gpio kmod-phy-realtek airoha-en7523-kite-npu-firmware
+endef
+TARGET_DEVICES += raisecom_dr5364
+
 define Device/raisecom_dr5374
   $(Device/FitImage)
   DEVICE_VENDOR := Raisecom
