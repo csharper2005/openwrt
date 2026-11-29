@@ -1,0 +1,23 @@
+Subject: [PATCH] wifi: mt7915: keep probing when the NPU offload is absent
+
+airoha_npu_get() returns -ENODEV once the NPU node is disabled or absent,
+and mt7915_npu_init() propagated that out of dma_init, killing the whole
+PCI probe. The NPU is an optional offload accelerator and the datapath
+already guards every hook with !dev->npu, so treat a missing device as
+"run CPU-only, offload stays off" instead of failing the probe.
+---
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -397,8 +397,11 @@
+ 		return -EOPNOTSUPP;
+ 
+ 	npu = airoha_npu_get(device);
+-	if (IS_ERR(npu))
++	if (IS_ERR(npu)) {
++		if (PTR_ERR(npu) == -ENODEV)
++			return 0; /* no NPU: run CPU-only, offload stays off */
+ 		return PTR_ERR(npu);
++	}
+ 	model = is_mt7916(&dev->mt76) ? AIROHA_NPU_WLAN_MT7916 :
+ 		    (dev->dbdc_support ? AIROHA_NPU_WLAN_MT7915_DBDC : AIROHA_NPU_WLAN_MT7915);
+ 
