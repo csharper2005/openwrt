@@ -1,0 +1,323 @@
+Subject: [PATCH] net: airoha: en7523: bind native PPE bridge entries
+
+EN7523 currently leaves learned L2 entries unbound because RX only
+looks for pending L4 rules. Bind learned L2 entries for exact untagged
+Wi-Fi/GPON redirects. Keep the hardware's ingress key, including the
+HSK and source-MAC suffix, and populate the native forwarding fields
+without changing the IP TTL.
+
+Track each bound subflow against both its redirect rule and the table
+slot, so deleting the rule cannot invalidate a slot that has since
+been reused. For now, restrict GPON ingress to a single unmodified
+data GEM as the native key does not explicitly identify the GEM.
+
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -777,6 +777,9 @@ struct airoha_flow_table_entry {
+ 	struct airoha_foe_stats64 stats;
+ 	struct airoha_ppe_vlan_path vlan_path;
+ 	enum airoha_flow_entry_type type;
++	/* EN7523 native L2 bridge ports, before the xPON treatment. */
++	int l2_ingress_ifindex;
++	int l2_egress_ifindex;
+ 
+ 	struct rhash_head node;
+ 	unsigned long cookie;
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -2243,12 +2243,28 @@ static int airoha_ppe_foe_commit_entry(struct airoha_ppe *ppe,
+ 	return err;
+ }
+ 
++static bool airoha_en7523_l2_slot_matches(const struct airoha_flow_table_entry *e,
++					  const struct airoha_foe_entry *hwe)
++{
++	return FIELD_GET(AIROHA_FOE_IB1_BIND_STATE, hwe->ib1) == AIROHA_FOE_STATE_BIND &&
++	       FIELD_GET(AIROHA_FOE_IB1_BIND_PACKET_TYPE, hwe->ib1) == PPE_PKT_TYPE_BRIDGE &&
++	       !memcmp(&e->data.words[1], &hwe->words[1], 5 * sizeof(u32));
++}
++
+ static void airoha_ppe_foe_remove_flow(struct airoha_ppe *ppe,
+ 				       struct airoha_flow_table_entry *e)
+ {
+ 	lockdep_assert_held(&ppe_lock);
+ 
+ 	hlist_del_init(&e->list);
++	if (e->hash != 0xffff && e->type == FLOW_TYPE_L2_SUBFLOW &&
++	    airoha_is(ppe->common.eth, airoha_en7523)) {
++		struct airoha_foe_entry hwe;
++
++		if (!airoha_ppe_foe_read_entry_locked(ppe, e->hash, &hwe) &&
++		    !airoha_en7523_l2_slot_matches(e, &hwe))
++			e->hash = 0xffff;
++	}
+ 	if (e->hash != 0xffff) {
+ 		e->data.ib1 &= ~AIROHA_FOE_IB1_BIND_STATE;
+ 		e->data.ib1 |= FIELD_PREP(AIROHA_FOE_IB1_BIND_STATE,
+@@ -2937,6 +2953,132 @@ airoha_ppe_find_pending_flow_by_skb(struct airoha_ppe *ppe, struct sk_buff *skb,
+ 	return NULL;
+ }
+ 
++/* The learned L2 key does not explicitly carry a GEM ID. Only offload
++ * physical PON ingress when there is one data GEM and the untagged frame
++ * reaches the bridge without OMCI treatment.
++ */
++static bool airoha_en7523_l2_ingress_ok(struct airoha_gdm_dev *port, u16 gem)
++{
++	const struct airoha_xpon_vlan_packet untagged = {};
++	struct xpon_vlan_config config;
++	bool found = false;
++	int i;
++
++	spin_lock_bh(&port->xpon_service_lock);
++	for (i = 0; i < AIROHA_XPON_MAX_SERVICES; i++) {
++		const struct airoha_xpon_service_cfg *svc = &port->xpon_services.rules[i];
++
++		if (!svc->valid || svc->tag_untagged)
++			continue;
++		if (svc->gem_port_id != gem)
++			goto reject;
++		found = true;
++	}
++	if (!found)
++		goto reject;
++
++	i = airoha_xpon_vlan_lookup_tags(&port->xpon_vlans, &untagged, gem,
++					   true, &config);
++	if (i < 0 || (i > 0 && (config.downstream.drop || config.downstream.new_tpid ||
++				 config.downstream.new_tci_mask || config.downstream.new_tci)))
++		goto reject;
++	spin_unlock_bh(&port->xpon_service_lock);
++	return true;
++reject:
++	spin_unlock_bh(&port->xpon_service_lock);
++	return false;
++}
++
++static void airoha_en7523_l2_bind(struct airoha_ppe *ppe, struct sk_buff *skb,
++				 struct airoha_foe_entry *hwe, u32 sw_idx,
++				 bool rx_wlan, u16 gem)
++{
++	struct airoha_flow_table_entry *flow, *sub;
++	struct an7552_foe_bridge *hw = &hwe->an7552_bridge;
++	struct airoha_foe_bridge key = {};
++	struct airoha_foe_entry action;
++	struct airoha_gdm_dev *port;
++	struct airoha_wdma_info wdma;
++	struct net_device *out;
++	struct ethhdr *eh;
++	int etype, err;
++
++	if (FIELD_GET(AIROHA_FOE_IB1_BIND_STATE, hwe->ib1) != AIROHA_FOE_STATE_UNBIND ||
++	    FIELD_GET(AIROHA_FOE_IB1_BIND_PACKET_TYPE, hwe->ib1) != PPE_PKT_TYPE_BRIDGE ||
++	    (hw->vlan_dest_mac_lo & AIROHA_FOE_L2_VLAN1) ||
++	    !skb->dev || !skb_mac_header_was_set(skb) || skb_vlan_tag_present(skb))
++		return;
++
++	eh = eth_hdr(skb);
++	if (eth_type_vlan(eh->h_proto) ||
++	    hw->dest_mac_hi != get_unaligned_be32(eh->h_dest) ||
++	    FIELD_GET(AIROHA_FOE_L2_DMAC_LO, hw->vlan_dest_mac_lo) !=
++		get_unaligned_be16(eh->h_dest + 4) ||
++	    hw->src_mac_hi != get_unaligned_be32(eh->h_source) ||
++	    FIELD_GET(AIROHA_FOE_L2_SMAC_LO, hw->src_mac_lo) !=
++		get_unaligned_be16(eh->h_source + 4))
++		return;
++
++	airoha_ppe_foe_set_bridge_addrs(&key, eh);
++	flow = rhashtable_lookup_fast(&ppe->l2_flows, &key,
++				     airoha_l2_flow_table_params);
++	if (!flow || flow->l2_ingress_ifindex != skb->dev->ifindex ||
++	    rx_wlan != flow->vlan_path.egress_xpon)
++		return;
++
++	port = airoha_ppe_xpon_port(ppe->common.eth);
++	if (!port || (!rx_wlan && (skb->dev != netdev_from_priv(port) ||
++				   !airoha_en7523_l2_ingress_ok(port, gem))))
++		return;
++
++	action = flow->data;
++	if (airoha_ppe_vlan_prepare(ppe, flow, skb, gem, &action))
++		return;
++
++	if (!rx_wlan) {
++		/* A station may have acquired a new WCID since TC installed the rule. */
++		rcu_read_lock();
++		out = dev_get_by_index_rcu(dev_net(skb->dev), flow->l2_egress_ifindex);
++		err = airoha_ppe_get_wdma_info(out, eh->h_dest, &wdma);
++		rcu_read_unlock();
++		if (err)
++			return;
++		action.bridge.ib2 = 0;
++		action.bridge.data = FIELD_PREP(AIROHA_FOE_SHAPER_ID, 0x7f);
++		etype = airoha_foe_entry_set_wdma(ppe->common.eth, &wdma,
++						&action.bridge.ib2, &action.bridge.data);
++		if (etype < 0)
++			return;
++		action.bridge.l2.common.etype = etype;
++	}
++
++	sub = kzalloc(sizeof(*sub), GFP_ATOMIC);
++	if (!sub)
++		return;
++
++	/* Preserve the native ingress key and replace only the forwarding action.
++	 * Bridging must not decrement the IP TTL.
++	 */
++	hwe->ib1 = (action.ib1 & ~AIROHA_FOE_IB1_BIND_TTL) |
++		   (hwe->ib1 & AIROHA_FOE_IB1_BIND_UDP);
++	memset(&hwe->words[6], 0, sizeof(hwe->words) - 6 * sizeof(u32));
++	hw->data = action.bridge.data;
++	hw->ib2 = action.bridge.ib2;
++	hw->vlan1_etype = FIELD_PREP(AIROHA_FOE_L2_ETYPE, action.bridge.l2.common.etype);
++	hw->vlan2 = 0;
++	err = airoha_ppe_foe_commit_entry(ppe, hwe, sw_idx, rx_wlan);
++	if (err) {
++		kfree(sub);
++		return;
++	}
++
++	sub->data = *hwe;
++	sub->type = FLOW_TYPE_L2_SUBFLOW;
++	sub->hash = sw_idx;
++	hlist_add_head(&sub->l2_subflow_node, &flow->l2_flows);
++	hlist_add_head(&sub->list, &ppe->foe_flow[sw_idx]);
++}
++
+ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 					struct sk_buff *skb,
+ 					u32 sw_idx, bool rx_wlan, u16 gem)
+@@ -2959,6 +3101,26 @@ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 	if (state == AIROHA_FOE_STATE_BIND)
+ 		goto unlock;
+ 
++	if (airoha_is(ppe->common.eth, airoha_en7523)) {
++		/* The slot has aged out. Forget the old owner without clearing the
++		 * just-learned hardware entry.
++		 */
++		hlist_for_each_entry_safe(e, n, &ppe->foe_flow[sw_idx], list) {
++			e->hash = 0xffff;
++			if (e->type == FLOW_TYPE_L2_SUBFLOW) {
++				airoha_ppe_foe_remove_flow(ppe, e);
++			} else {
++				hlist_del_init(&e->list);
++				hlist_add_head(&e->list, &ppe->pending_flows);
++			}
++		}
++		if (state == AIROHA_FOE_STATE_UNBIND &&
++		    FIELD_GET(AIROHA_FOE_IB1_BIND_PACKET_TYPE, hwe->ib1) == PPE_PKT_TYPE_BRIDGE) {
++			airoha_en7523_l2_bind(ppe, skb, hwe, sw_idx, rx_wlan, gem);
++			goto unlock;
++		}
++	}
++
+ 	if (airoha_is(ppe->common.eth, airoha_en7523, airoha_an7552)) {
+ 		/* Match EN7523/AN7552 flows by tuple, using the hardware-learned
+ 		 * slot instead of assuming the software and hardware hash modes
+@@ -3043,6 +3205,9 @@ airoha_ppe_foe_l2_flow_commit_entry(struct airoha_ppe *ppe,
+ 		return PTR_ERR(prev);
+ 	}
+ 
++	if (airoha_is(ppe->common.eth, airoha_en7523))
++		return -EEXIST;
++
+ 	return rhashtable_replace_fast(&ppe->l2_flows, &prev->l2_node,
+ 				       &e->l2_node,
+ 				       airoha_l2_flow_table_params);
+@@ -3110,7 +3275,9 @@ airoha_ppe_foe_flow_l2_entry_update(struct airoha_ppe *ppe,
+ 
+ 		ib1 = READ_ONCE(hwe->ib1);
+ 		state = FIELD_GET(AIROHA_FOE_IB1_BIND_STATE, ib1);
+-		if (state != AIROHA_FOE_STATE_BIND) {
++		if (state != AIROHA_FOE_STATE_BIND ||
++		    (airoha_is(ppe->common.eth, airoha_en7523) &&
++		     !airoha_en7523_l2_slot_matches(iter, hwe))) {
+ 			iter->hash = 0xffff;
+ 			airoha_ppe_foe_remove_flow(ppe, iter);
+ 			continue;
+@@ -3176,6 +3343,53 @@ static int airoha_ppe_entry_idle_time(struct airoha_ppe *ppe,
+ 	return airoha_ppe_get_entry_idle_time(ppe, e->data.ib1);
+ }
+ 
++static int airoha_en7523_l2_rule(struct airoha_eth *eth, struct flow_rule *rule,
++				struct net_device *out,
++				const struct airoha_ppe_vlan_path *path)
++{
++	const u64 keys = BIT_ULL(FLOW_DISSECTOR_KEY_META) |
++			 BIT_ULL(FLOW_DISSECTOR_KEY_CONTROL) |
++			 BIT_ULL(FLOW_DISSECTOR_KEY_BASIC) |
++			 BIT_ULL(FLOW_DISSECTOR_KEY_ETH_ADDRS);
++	struct airoha_gdm_dev *port = airoha_ppe_xpon_port(eth);
++	struct flow_match_eth_addrs addrs;
++	struct flow_match_control control;
++	struct flow_match_basic basic;
++	struct flow_match_meta meta;
++	struct net_device *in;
++	int ifindex = -EOPNOTSUPP;
++
++	if (!port || !out || (rule->match.dissector->used_keys & ~keys) ||
++	    rule->action.num_entries != 1 ||
++	    rule->action.entries[0].id != FLOW_ACTION_REDIRECT ||
++	    path->ingress_xpon == path->egress_xpon ||
++	    path->match_tagged || path->output_tagged || path->logical_vlan_pop)
++		return -EOPNOTSUPP;
++
++	flow_rule_match_eth_addrs(rule, &addrs);
++	flow_rule_match_control(rule, &control);
++	flow_rule_match_basic(rule, &basic);
++	flow_rule_match_meta(rule, &meta);
++	if (!is_broadcast_ether_addr(addrs.mask->src) ||
++	    !is_broadcast_ether_addr(addrs.mask->dst) ||
++	    control.mask->thoff || control.mask->addr_type || control.mask->flags ||
++	    basic.mask->n_proto || basic.mask->ip_proto ||
++	    meta.mask->ingress_ifindex != -1 || meta.mask->ingress_iftype ||
++	    meta.mask->l2_miss)
++		return -EOPNOTSUPP;
++
++	rcu_read_lock();
++	in = dev_get_by_index_rcu(dev_net(out), meta.key->ingress_ifindex);
++	if (in && ((path->egress_xpon && out == netdev_from_priv(port) &&
++		    in->ieee80211_ptr) ||
++		   (path->ingress_xpon && in == netdev_from_priv(port) &&
++		    out->ieee80211_ptr)))
++		ifindex = in->ifindex;
++	rcu_read_unlock();
++
++	return ifindex;
++}
++
+ static int airoha_ppe_flow_offload_replace(struct airoha_eth *eth,
+ 					   struct flow_cls_offload *f)
+ {
+@@ -3188,6 +3402,7 @@ static int airoha_ppe_flow_offload_replace(struct airoha_eth *eth,
+ 	struct airoha_foe_entry hwe;
+ 	u8 dsfield = 0, l4proto = 0;
+ 	int err, i, offload_type;
++	int l2_ifindex = 0;
+ 	u16 addr_type = 0;
+ 
+ 	if (rhashtable_lookup(&eth->flow_table, &f->cookie,
+@@ -3296,6 +3511,11 @@ static int airoha_ppe_flow_offload_replace(struct airoha_eth *eth,
+ 				   offload_type == PPE_PKT_TYPE_BRIDGE, &vlan_path, NULL);
+ 	if (err)
+ 		return err;
++	if (offload_type == PPE_PKT_TYPE_BRIDGE && airoha_is(eth, airoha_en7523)) {
++		l2_ifindex = airoha_en7523_l2_rule(eth, rule, odev, &vlan_path);
++		if (l2_ifindex < 0)
++			return l2_ifindex;
++	}
+ 	if (airoha_ppe_vlan_affected(&vlan_path)) {
+ 		data.vlan.num = vlan_path.output_tagged;
+ 		data.vlan.hdr[0].id = vlan_path.output_tci & VLAN_VID_MASK;
+@@ -3382,6 +3602,11 @@ static int airoha_ppe_flow_offload_replace(struct airoha_eth *eth,
+ 
+ 	e->cookie = f->cookie;
+ 	e->vlan_path = vlan_path;
++	if (l2_ifindex) {
++		e->hash = 0xffff;
++		e->l2_ingress_ifindex = l2_ifindex;
++		e->l2_egress_ifindex = odev->ifindex;
++	}
+ 	memcpy(&e->data, &hwe, sizeof(e->data));
+ 
+ 	err = airoha_ppe_foe_flow_commit_entry(eth->ppe, e);

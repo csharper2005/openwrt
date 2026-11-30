@@ -1,0 +1,52 @@
+Subject: [PATCH] net: airoha: en7523: fix PPE geometry and enable learning
+
+The EN7523 PPE has 256 SRAM FoE slots in 80-byte mode, rather than the
+512 slots available in 64-byte mode. The hardware reports the smaller
+table size, but the driver still allocates and addresses the SRAM shadow
+as if it held 512 entries. Use the 80-byte geometry consistently.
+
+EN7523 also resets both bind limits to zero. On the HL202 this leaves
+the FoE table empty and the PPE reports lookup misses even after the
+offload table is initialized. Program the same limits as the EN7523
+vendor driver, which are already used on AN7552.
+
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -11454,7 +11454,7 @@ const struct airoha_eth_soc_data airoha_en7523_soc_data = {
+ 	.max_gdm_ports = 3,
+ 	.pse_fq_cfg = PSE_FQ_CFG_EN7523,
+ 	.ppe_stats_entries = 0,
+-	.ppe_sram_entries = 512,
++	.ppe_sram_entries = 256,
+ 	.ppe_dram_entries = 16 * 1024,
+ 	.foe_format = AIROHA_FOE_FORMAT_V2,
+ 	.ops = {
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -417,8 +417,10 @@ static void airoha_ppe_hw_init(struct airoha_ppe *ppe)
+ 			airoha_fe_wr(eth, REG_PPE_IP_PROTO_CHK(i), 0x000f000f);
+ 			airoha_fe_wr(eth, REG_PPE_IP_PROTO_CHK(i) + 0x4, 0x04291106);
+ 			airoha_fe_wr(eth, REG_PPE_IP_PROTO_CHK(i) + 0x8, 0x00003a01);
+-			airoha_fe_wr(eth, REG_PPE_TB_CFG(i), 0xef403fb4);
+-			airoha_fe_set(eth, REG_PPE_TB_CFG(i), PPE_TB_ENTRY_SIZE_MASK);
++			airoha_fe_wr(eth, REG_PPE_TB_CFG(i),
++				     (0xef403fb4 & ~PPE_SRAM_TB_NUM_ENTRY_MASK) |
++				     FIELD_PREP(PPE_SRAM_TB_NUM_ENTRY_MASK, sram_ppe_num_data_entries) |
++				     PPE_TB_ENTRY_SIZE_MASK);
+ 			airoha_fe_wr(eth, REG_PPE_TB_HASH_CFG(i), 0x31003001);
+ 			/* Remaining vendor PPE config registers (dumped from stock
+ 			 * fw): KA, MIRROR, L2 bridge cfg / ethertype enable.
+@@ -498,10 +500,10 @@ static void airoha_ppe_hw_init(struct airoha_ppe *ppe)
+ 				      PPE_TB_CFG_AGE_UNBIND_MASK |
+ 				      PPE_TB_CFG_AGE_NON_L4_MASK);
+ 
+-		/* The bind limits reset to zero, which keeps the AN7552 PPE
+-		 * from learning any entry. Use the AN7552 SDK values.
++		/* The bind limits reset to zero, preventing PPE learning.
++		 * Use the limits from the EN7523 and AN7552 vendor drivers.
+ 		 */
+-		if (airoha_is(eth, airoha_an7552)) {
++		if (airoha_is(eth, airoha_en7523, airoha_an7552)) {
+ 			airoha_fe_wr(eth, REG_PPE_BIND_LIMIT0(i),
+ 				     FIELD_PREP(PPE_BIND_LIMIT0_HALF_MASK, 4000) |
+ 				     FIELD_PREP(PPE_BIND_LIMIT0_QUARTER_MASK, 4000));

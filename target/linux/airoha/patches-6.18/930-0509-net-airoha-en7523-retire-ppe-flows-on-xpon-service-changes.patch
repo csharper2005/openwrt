@@ -1,0 +1,58 @@
+Subject: [PATCH] net: airoha: en7523: retire PPE flows on xPON service changes
+
+Native EN7523 L2 entries depend on the active xPON service table as
+well as the VLAN policy: upstream entries carry a GEM and scheduling
+channel, and downstream entries are only safe with one active data
+GEM. Use the existing PPE update barrier for individual service
+changes, as for VLAN changes and whole-table flushes.
+
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -11817,9 +11817,21 @@ int airoha_eth_xpon_add_service(struct net_device *netdev,
+ 				const struct airoha_xpon_service_cfg *cfg)
+ {
+ 	const struct airoha_eth_xpon_ops *ops = airoha_eth_get_xpon_ops(netdev);
++	struct airoha_gdm_dev *dev;
++	int ret;
+ 
+-	return ops && ops->add_service ?
+-		ops->add_service(netdev, cfg) : -EOPNOTSUPP;
++	if (!ops || !ops->add_service)
++		return -EOPNOTSUPP;
++	dev = netdev_priv(netdev);
++	if (!airoha_is(dev->eth, airoha_en7523))
++		return ops->add_service(netdev, cfg);
++
++	mutex_lock(&flow_offload_mutex);
++	airoha_ppe_xpon_vlan_update(dev->eth, true);
++	ret = ops->add_service(netdev, cfg);
++	airoha_ppe_xpon_vlan_update(dev->eth, false);
++	mutex_unlock(&flow_offload_mutex);
++	return ret;
+ }
+ EXPORT_SYMBOL_GPL(airoha_eth_xpon_add_service);
+ 
+@@ -12015,9 +12027,21 @@ bool airoha_eth_xpon_del_service(struct net_device *netdev, u32 cookie,
+ 				 u16 *gem_port_id)
+ {
+ 	const struct airoha_eth_xpon_ops *ops = airoha_eth_get_xpon_ops(netdev);
++	struct airoha_gdm_dev *dev;
++	bool removed;
+ 
+-	return ops && ops->del_service ?
+-		ops->del_service(netdev, cookie, gem_port_id) : false;
++	if (!ops || !ops->del_service)
++		return false;
++	dev = netdev_priv(netdev);
++	if (!airoha_is(dev->eth, airoha_en7523))
++		return ops->del_service(netdev, cookie, gem_port_id);
++
++	mutex_lock(&flow_offload_mutex);
++	airoha_ppe_xpon_vlan_update(dev->eth, true);
++	removed = ops->del_service(netdev, cookie, gem_port_id);
++	airoha_ppe_xpon_vlan_update(dev->eth, false);
++	mutex_unlock(&flow_offload_mutex);
++	return removed;
+ }
+ EXPORT_SYMBOL_GPL(airoha_eth_xpon_del_service);
+ 
