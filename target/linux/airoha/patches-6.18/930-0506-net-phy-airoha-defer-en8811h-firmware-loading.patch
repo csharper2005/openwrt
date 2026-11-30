@@ -1,0 +1,43 @@
+From: OpenWrt Development Team <openwrt-devel@lists.openwrt.org>
+Subject: [PATCH] net: phy: airoha: defer EN8811H probe until firmware is available
+
+The EN8811H driver can be built into the kernel and probed before the
+root filesystem containing its two firmware files is mounted. In that
+case request_firmware_direct() returns -ENOENT and the PHY remains
+unbound, even after the files become available.
+
+Defer the probe when either firmware file is missing, like the Airoha
+NPU driver does. Keep other errors unchanged and release the first file
+if the second request fails. Report the missing filename in the deferred
+probe reason, since request_firmware_direct() suppresses its own warning.
+
+--- a/drivers/net/phy/airoha/en8811h.c
++++ b/drivers/net/phy/airoha/en8811h.c
+@@ -474,11 +474,15 @@ static int en8811h_load_firmware(struct phy_device *phydev)
+ 
+ 	ret = request_firmware_direct(&fw1, EN8811H_MD32_DM, dev);
+ 	if (ret < 0)
+-		return ret;
++		return dev_err_probe(dev, ret == -ENOENT ? -EPROBE_DEFER : ret,
++				     "failed to load %s\n", EN8811H_MD32_DM);
+ 
+ 	ret = request_firmware_direct(&fw2, EN8811H_MD32_DSP, dev);
+-	if (ret < 0)
+-		goto en8811h_load_firmware_rel1;
++	if (ret < 0) {
++		release_firmware(fw1);
++		return dev_err_probe(dev, ret == -ENOENT ? -EPROBE_DEFER : ret,
++				     "failed to load %s\n", EN8811H_MD32_DSP);
++	}
+ 
+ 	ret = air_buckpbus_reg_write(phydev, EN8811H_FW_CTRL_1,
+ 				     EN8811H_FW_CTRL_1_START);
+@@ -521,8 +525,6 @@ static int en8811h_load_firmware(struct phy_device *phydev)
+ 
+ en8811h_load_firmware_out:
+ 	release_firmware(fw2);
+-
+-en8811h_load_firmware_rel1:
+ 	release_firmware(fw1);
+ 
+ 	if (ret < 0)
