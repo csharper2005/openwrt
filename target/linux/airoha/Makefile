@@ -7,6 +7,9 @@ FEATURES:=dt dt-overlay squashfs nand ramdisk gpio
 
 KERNEL_PATCHVER:=6.18
 
+# Include the SoC configuration when editing this multi-architecture target.
+CONFIG_TARGET ?= subtarget
+
 include $(INCLUDE_DIR)/target.mk
 DEFAULT_PACKAGES += \
 	kmod-leds-gpio kmod-gpio-button-hotplug nand-utils \
