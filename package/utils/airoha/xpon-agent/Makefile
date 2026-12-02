@@ -3,7 +3,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=xpon-agent
-PKG_VERSION:=1.0.0
+PKG_VERSION:=2.0.0
 PKG_RELEASE:=1
 PKG_MAINTAINER:=Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 PKG_LICENSE:=GPL-2.0-only
@@ -21,9 +21,10 @@ define Package/xpon-agent
 endef
 
 define Package/xpon-agent/description
- Native xPON and OMCI ucode bindings, xpon.agent over ubus and xponctl.
- The kernel owns OMCI and Ethernet OAM protocol processing. Userspace
- applies local configuration and reads runtime state without helper processes.
+ Native xPON Generic Netlink v3 ucode binding, xpon.agent over ubus and
+ xponctl CLI. The kernel owns PLOAM, OMCI and Ethernet OAM protocol
+ processing; userspace applies UCI configuration and reads runtime state,
+ optical telemetry history, and provisioned datapath views.
 endef
 
 define Build/Prepare
@@ -36,18 +37,13 @@ define Build/Compile
 	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_CPPFLAGS) \
 		-fPIC -Wall -Wextra -Werror \
 		-I$(STAGING_DIR)/usr/include -isystem $(LINUX_DIR)/user_headers/include \
-		-o $(PKG_BUILD_DIR)/xpon_omci.so $(PKG_BUILD_DIR)/omci_ucode.c \
-		-shared $(TARGET_LDFLAGS) -lucode
-	$(TARGET_CC) $(TARGET_CFLAGS) $(TARGET_CPPFLAGS) \
-		-fPIC -Wall -Wextra -Werror \
-		-I$(STAGING_DIR)/usr/include -isystem $(LINUX_DIR)/user_headers/include \
 		-o $(PKG_BUILD_DIR)/xpon.so $(PKG_BUILD_DIR)/xpon_ucode.c \
-		-shared $(TARGET_LDFLAGS) -lucode
+		-shared $(TARGET_LDFLAGS) -lucode -lm
 endef
 
 define Package/xpon-agent/install
 	$(INSTALL_DIR) $(1)/usr/lib/ucode
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/xpon_omci.so $(PKG_BUILD_DIR)/xpon.so $(1)/usr/lib/ucode/
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/xpon.so $(1)/usr/lib/ucode/
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode
 	$(INSTALL_BIN) ./files/usr/share/rpcd/ucode/xpon.agent $(1)/usr/share/rpcd/ucode/
 	$(INSTALL_DIR) $(1)/usr/sbin

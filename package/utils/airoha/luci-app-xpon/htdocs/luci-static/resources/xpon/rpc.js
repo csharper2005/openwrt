@@ -4,41 +4,48 @@
 
 var object = 'xpon.agent';
 
-function declare(method, params, expect, common) {
+function declare(method, params, expect) {
 	return rpc.declare({
 		object: object,
-		method: common ? method : 'omci_' + method,
+		method: method,
 		params: params || [],
 		expect: expect || {}
 	});
 }
 
 return baseclass.extend({
-	devices: declare('devices', [], { devices: [] }, true),
-	ponStatus: declare('status', [ 'netdev' ], { status: {} }, true),
-	capabilities: declare('capabilities', [ 'netdev' ], { capabilities: {} }, true),
-	links: declare('links', [ 'netdev' ], { links: [] }, true),
-	endpoints: declare('endpoints', [ 'netdev' ], { endpoints: [] }, true),
-	unis: declare('unis', [ 'netdev' ], { unis: [] }, true),
-	linkSet: declare('link_set', [ 'netdev', 'id', 'enabled' ], {}, true),
-	ponApply: declare('apply', [], {}, true),
 	family: declare('family', [], { family: {} }),
-	status: declare('status', [ 'device' ], { status: {} }),
-	agentSet: declare('agent_set', [ 'device', 'enabled', 'permissive', 'fake_omci', 'dying_gasp' ], {}),
-	configList: declare('config_list', [ 'device' ], { config: {} }),
-	configDetails: declare('config_details', [ 'device' ], { config: {} }),
-	configGet: declare('config_get', [ 'device', 'key' ], { config: {} }),
-	configInspect: declare('config_inspect', [ 'device', 'key' ], { config: {} }),
-	configSet: declare('config_set', [ 'device', 'key', 'value' ], {}),
-	classList: declare('class_list', [ 'device' ], { classes: [] }),
-	classGet: declare('class_get', [ 'device', 'class_id' ], { class: {} }),
-	mibList: declare('mib_list', [ 'device' ], { objects: [] }),
-	mibGet: declare('mib_get', [ 'device', 'class_id', 'entity_id' ], { object: {} }),
-	mibSet: declare('mib_set', [ 'device', 'class_id', 'entity_id', 'attr_mask', 'data' ], {}),
-	mibDelete: declare('mib_delete', [ 'device', 'class_id', 'entity_id' ], {}),
-	mibReset: declare('mib_reset', [ 'device' ], {}),
-	rawTx: declare('raw_tx', [ 'device', 'pdu' ], {}),
-	apply: declare('apply', [ 'device' ], {}),
-	profileList: declare('profile_list', [], { profiles: [] }),
-	profileApply: declare('profile_apply', [ 'device', 'profile', 'serial', 'password' ], {})
+	devices: declare('devices', [], { devices: [] }),
+	overview: declare('overview', [ 'device', 'netdev' ], {}),
+	status: declare('status', [ 'device', 'netdev' ], { status: {} }),
+	hwStatus: declare('hw_status', [ 'device', 'netdev' ], { hw: {} }),
+	telemetry: declare('telemetry', [ 'device', 'netdev' ], { telemetry: {} }),
+	telemetryHistory: declare('telemetry_history', [ 'device', 'netdev' ], {}),
+	crypto: declare('crypto', [ 'device', 'netdev' ], { crypto: {} }),
+	ploam: declare('ploam', [ 'device', 'netdev' ], { ploam: {} }),
+	tconts: declare('tconts', [ 'device', 'netdev' ], { tconts: [] }),
+	gems: declare('gems', [ 'device', 'netdev' ], { gems: [] }),
+	links: declare('links', [ 'device', 'netdev' ], { links: [] }),
+	linkSet: declare('link_set', [ 'device', 'netdev', 'id', 'enabled' ], {}),
+	reportGet: declare('report_get', [ 'device', 'netdev', 'id', 'queue', 'set' ], { report: {} }),
+	reportSet: declare('report_set', [ 'device', 'netdev', 'id', 'queue', 'set', 'sets', 'threshold_tq' ], {}),
+	unis: declare('unis', [ 'device', 'netdev' ], { unis: [] }),
+	uniSet: declare('uni_set', [ 'device', 'netdev', 'id', 'enabled' ], {}),
+	endpoints: declare('endpoints', [ 'device', 'netdev' ], { endpoints: [] }),
+	rules: declare('rules', [ 'device', 'netdev' ], { rules: [] }),
+	modeSet: declare('mode_set', [ 'device', 'netdev', 'mode', 'tech', 'rx_rate_mbps', 'tx_rate_mbps' ], {}),
+	reRegister: declare('re_register', [ 'device', 'netdev' ], {}),
+	configList: declare('config_list', [ 'device', 'netdev' ], {}),
+	configGet: declare('config_get', [ 'device', 'netdev', 'key' ], { config: {} }),
+	configSet: declare('config_set', [ 'device', 'netdev', 'key', 'value' ], {}),
+	omciStatus: declare('omci_status', [ 'device', 'netdev' ], { status: {} }),
+	omciMibList: declare('omci_mib_list', [ 'device', 'netdev' ], { objects: [] }),
+	omciMibGet: declare('omci_mib_get', [ 'device', 'netdev', 'class_id', 'entity_id', 'attr_mask' ], { object: {} }),
+	omciMibSet: declare('omci_mib_set', [ 'device', 'netdev', 'class_id', 'entity_id', 'attr_mask', 'data' ], {}),
+	omciMibDelete: declare('omci_mib_delete', [ 'device', 'netdev', 'class_id', 'entity_id' ], {}),
+	omciMibReset: declare('omci_mib_reset', [ 'device', 'netdev' ], {}),
+	omciRawTx: declare('omci_raw_tx', [ 'device', 'netdev', 'pdu', 'port_id' ], {}),
+	oamStatus: declare('oam_status', [ 'device', 'netdev' ], { status: {} }),
+	oamRawTx: declare('oam_raw_tx', [ 'device', 'netdev', 'frame', 'link_id' ], {}),
+	apply: declare('apply', [ 'device', 'netdev' ], {})
 });

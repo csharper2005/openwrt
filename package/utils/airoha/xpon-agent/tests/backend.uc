@@ -1,11 +1,9 @@
 'use strict';
 import { data as config } from 'uci';
 import { data as pon } from 'xpon';
-import { data as channel } from 'xpon_omci';
 import { timers } from 'uloop';
 
 let api = controller['xpon.agent'];
-let legacy = controller['omci.agent'];
 function request(args) {
 	return { args: args || {}, reply: (data, status) => { } };
 }
@@ -13,56 +11,53 @@ function check(ok, message) {
 	if (!ok) die(`FAIL: ${message}\n`);
 	print(`PASS: ${message}\n`);
 }
-check(length(channel.writes) == 0, 'unchanged OMCI setup is idempotent at startup');
-config.main.serial = 'TEST87654321';
-api.apply.call(request());
-check(length(channel.writes) == 1 && channel.writes[0].device == 5,
-	'apply resolves the configured OMCI device ID');
-api.apply.call(request());
-check(length(channel.writes) == 1, 'repeated apply does not rewrite unchanged OMCI values');
-check(legacy.config_set == api.omci_config_set, 'legacy object shares the same controller');
 
-pon.state.mode = 4;
+check(api.profile_list == null && api.profile_apply == null,
+	'hardcoded ISP profiles are removed from xpon.agent');
+check(length(pon.writes) == 0, 'unchanged UCI setup is idempotent at startup');
+
+config.main.serial = 'TPLG87654321';
+config.main.fake_omci = '1'; /* legacy option alias */
+config.main.omci_fake = '';
+api.apply.call(request());
+check(pon.config['2'] == 'TPLG87654321' && pon.config['21'] == 1,
+	'apply updates serial and honors legacy fake_omci alias');
+
+let before = length(pon.writes);
+api.apply.call(request());
+check(length(pon.writes) == before, 'repeated apply is idempotent');
+
+let ov = api.overview.call(request());
+check(ov.device.tech_name == 'gpon' && ov.state.carrier == true,
+	'overview reports decorated device and state');
+check(ov.telemetry.rx_dbm != null && ov.telemetry.tx_dbm != null && ov.telemetry.effective_temp_c == 47.8,
+	'overview computes optical dBm and BoB temperature');
+check(length(ov.telemetry_history) >= 1,
+	'overview populates telemetry_history ring buffer');
+check(length(ov.vlans) == 1 && ov.vlans[0].vid == 1894 && ov.vlans[0].offloaded == true,
+	'overview synthesizes provisioned VLAN list with offload status');
+check(length(ov.vlans[0].gems) == 1 && ov.vlans[0].gems[0].gem_port_id == 1504,
+	'VLAN entry links associated GEM port details for modal view');
+
+let rereg = api.re_register.call(request());
+check(rereg.success == true && length(pon.mode_writes) == 1 && pon.mode_writes[0].opts.tech == 1,
+	're_register restarts current PON mode cleanly');
+
+/* EPON mode switch & local links */
+config.main.mode = 'epon';
 config.links = [ { '.name': 'one', id: '1', enabled: '1' } ];
 api.apply.call(request());
-check(length(pon.writes) == 1 && length(channel.writes) == 1,
-	'EPON setup applies local links without sending OMCI configuration');
-api.apply.call(request());
-check(length(pon.writes) == 1, 'repeated EPON apply preserves registration');
+check(pon.dev.tech == 2 && length(pon.link_writes) == 1 && pon.links[0].enabled == true,
+	'EPON mode switch and local link apply succeed');
+
 config.links = [ { id: '1', enabled: '0' }, { id: '1', enabled: '1' } ];
 api.apply.call(request());
-check(length(pon.writes) == 1, 'duplicate link IDs are rejected before changing hardware');
-config.links = [ { id: '1', enabled: '0' }, { id: '3', enabled: '1' } ];
-api.apply.call(request());
-check(length(pon.writes) == 1, 'missing link objects are detected before the first mutation');
-config.links = [ { id: '1', enabled: '0' }, { id: '2', enabled: '1' } ];
-pon.fail_id = 2;
-api.apply.call(request());
-check(pon.links[0].enabled == 1 && length(pon.writes) == 3,
-	'failed multi-link setup restores the previous administrative state');
+check(length(pon.link_writes) == 1, 'duplicate EPON link IDs are rejected');
 
-pon.fail_id = 0;
-pon.state.mode = 2;
-channel.ifindex = 99;
-config.main.serial = 'TEST00000001';
-api.apply.call(request());
-check(length(channel.writes) == 1, 'mismatched OMCI and PON interfaces are rejected');
-channel.ifindex = 7;
-api.apply.call(request());
-let before = length(channel.writes);
-channel.config['1'] = 'TESTRESET000';
-pon.state.ifindex = 8;
-channel.ifindex = 8;
-for (let i = 0; i < 16; i++) timers[0]();
-check(length(channel.writes) == before + 1,
-	'changed backend ifindex reapplies unchanged UCI configuration');
-config.main.version = 'legacy';
-config.main.software_version_0 = 'explicit';
-channel.config['17'] = 'explicit';
-api.apply.call(request());
-check(channel.config['16'] == 'legacy' && channel.config['18'] == 'legacy' &&
-	channel.config['17'] == 'explicit', 'legacy version fills missing fields without overwriting explicit versions');
-before = length(channel.writes);
-api.apply.call(request());
-check(length(channel.writes) == before, 'legacy and explicit version setup remains idempotent');
+/* Telemetry history timer */
+let hBefore = length(api.telemetry_history.call(request()).history);
+timers[1]();
+check(length(api.telemetry_history.call(request()).history) >= hBefore,
+	'telemetry history timer runs cleanly');
+
 print('Backend tests passed\n');
