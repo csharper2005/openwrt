@@ -31,6 +31,7 @@ define Device/nokia_g-1426g-c
   ARTIFACTS := uboot-chainload.itb
   ARTIFACT/uboot-chainload.itb := uboot-chainloader
   DEVICE_PACKAGES := hostapd-mbedtls wpa-supplicant-mbedtls \
-                     kmod-mt7915e kmod-mt7916-firmware
+                     kmod-mt7915e kmod-mt7916-firmware \
+                     ux-aot4221nk-ux3320b1-firmware
 endef
 TARGET_DEVICES += nokia_g-1426g-c

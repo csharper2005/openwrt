@@ -22,6 +22,9 @@ case "$board" in
     ucidef_set_led_default "pon" "PON" "green:xpon-7" "0"
     ucidef_set_led_netdev "internet" "Internet" "green:wan-online-20" "pon0" "link tx rx"
     ;;
+  nokia,g-1426g-c)
+    ucidef_set_led_netdev "internet" "Internet" "green:status" "eth1" "link"
+    ;;
 esac
 
 board_config_flush

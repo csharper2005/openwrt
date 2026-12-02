@@ -12,7 +12,7 @@
 	aliases {
 		led-boot = &led_status_red;
 		led-failsafe = &led_status_red;
-		led-running = &led_status_red;
+		led-running = &led_status_white;
 		led-upgrade = &led_status_blue;
 	};
 
@@ -81,9 +81,9 @@
 		maxlinear,pcm-rx-edge = <1>;
 		maxlinear,pcm-tx-offset = <7>;
 		maxlinear,pcm-rx-offset = <1>;
-		airoha,bringup-mode = "identify";
+		airoha,bringup-mode = "voice";
 		firmware-name = "airoha-voice/DXS_FW.bin";
-		maxlinear,bbd-firmware = "airoha-voice/DXS_BBD.bin";
+		maxlinear,bbd-firmware = "airoha-voice/DXS_BBD_IBB12.bin";
 		maxlinear,dcdc-topology = "IBB12";
 	};
 };
@@ -94,18 +94,32 @@
 
 &gdm1 {
 	status = "okay";
+
+	nvmem-cells = <&macaddr_ri_440 0>;
+	nvmem-cell-names = "mac-address";
 };
 
 &gdm2_pon {
 	status = "okay";
+
+	nvmem-cells = <&macaddr_ri_440 1>;
+	nvmem-cell-names = "mac-address";
 };
 
 &xpon_phy {
 	status = "okay";
+
+	vcc-disable-gpios = <&pinctrl 19 GPIO_ACTIVE_HIGH>;
 };
 
 &xpon {
 	status = "okay";
+
+	nvmem-cells = <&gpon_serial_ri_6c0>;
+	nvmem-cell-names = "gpon-serial-number";
+
+	optical-frontends = <&ux3320>;
+	optical-frontend-names = "pon";
 };
 
 &switch {
@@ -166,6 +180,8 @@
 
 &pcm0 {
 	status = "okay";
+	/* DXS/PEF32001 frames 16-bit linear samples big-endian on the highway. */
+	airoha,pcm-big-endian;
 };
 
 &isi0 {
@@ -294,6 +310,10 @@
 						compatible = "mac-base";
 						reg = <0x440 0x11>;
 						#nvmem-cell-cells = <1>;
+					};
+
+					gpon_serial_ri_6c0: gpon-serial@6c0 {
+						reg = <0x6c0 0x0c>;
 					};
 				};
 			};
