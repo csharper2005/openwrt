@@ -257,6 +257,23 @@ return view.extend({
 		o.rmempty = false;
 		o.description = _('Enable China Telecom (CTC) vendor extension MEs and OAM behavior.');
 
+		var svcSec = m.section(form.NamedSection, 'services', 'services', _('OMCI Service Sync (Opt-in)'),
+			_('Optionally synchronize OLT-provisioned OMCI services (IP Host WAN, IPTV Multicast, TR-069 CWMP) into OpenWrt UCI configs. All options are disabled by default.'));
+		svcSec.addremove = false;
+
+		o = svcSec.option(form.Flag, 'sync_ip_host', _('Sync IP Host / Management WAN (ME 134)'));
+		o.default = o.disabled;
+		o.rmempty = false;
+
+		o = svcSec.option(form.Flag, 'sync_iptv', _('Sync IPTV / Multicast (ME 309 / 310)'));
+		o.default = o.disabled;
+		o.rmempty = false;
+
+		o = svcSec.option(form.Flag, 'sync_tr069', _('Sync TR-069 / CWMP (ME 340)'));
+		o.default = o.disabled;
+		o.rmempty = false;
+		o.description = _('Updates /etc/config/cwmp when icwmp/easycwmp is installed.');
+
 		return m;
 	},
 

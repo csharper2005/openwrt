@@ -23,6 +23,7 @@
 					"config_list",
 					"config_get",
 					"omci_status",
+					"omci_services",
 					"omci_mib_list",
 					"omci_mib_get",
 					"oam_status"
@@ -46,6 +47,7 @@
 					"omci_mib_reset",
 					"omci_raw_tx",
 					"oam_raw_tx",
+					"sync_services",
 					"apply"
 				]
 			},

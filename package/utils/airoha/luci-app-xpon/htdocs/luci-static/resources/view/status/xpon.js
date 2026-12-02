@@ -824,6 +824,111 @@ function renderProvisioningSection(data) {
 	]);
 }
 
+function renderServicesSection(data) {
+	var svc = data.omci_services || {};
+	var tr069 = svc.tr069 || [];
+	var ipHosts = svc.ip_hosts || [];
+	var iptv = svc.iptv || {};
+	var iptvProfs = iptv.profiles || [];
+	var iptvSubs = iptv.subscribers || [];
+	var iptvGems = iptv.gem_ports || [];
+	var voip = svc.voip || {};
+	var sipAgents = voip.sip_agents || [];
+	var sipUsers = voip.sip_users || [];
+
+	var hasAny = tr069.length || ipHosts.length || iptvProfs.length ||
+		iptvGems.length || sipAgents.length || sipUsers.length || svc.time_status;
+	if (!hasAny)
+		return E('div');
+
+	var cards = [];
+
+	if (iptvProfs.length || iptvGems.length) {
+		var p0 = iptvProfs[0] || {};
+		var rows = [
+			[ _('Multicast GEM Ports'), iptvGems.length ? iptvGems.join(', ') : '-' ],
+			[ _('IGMP Version / Mode'), iptvProfs.length ? 'v%s (%s)'.format(txt(p0.igmp_version, '2'), txt(p0.igmp_function_name, 'snooping')) : '-' ],
+			[ _('Fast Leave / Robustness'), iptvProfs.length ? '%s / %s'.format(p0.immediate_leave ? _('Yes') : _('No'), txt(p0.robustness, '2')) : '-' ],
+			[ _('Upstream / Downstream VLAN'), '%s / %s'.format(txt(p0.upstream_vid), txt(p0.downstream_vid)) ],
+			[ _('Subscribers / Querier IP'), '%d / %s'.format(iptvSubs.length, txt(p0.querier_ip)) ]
+		];
+		cards.push(E('div', { 'class': 'xpon-card' }, [
+			E('h4', { 'style': 'margin:0 0 8px;font-size:13px' }, _('IPTV / Multicast (ME 281 / 309 / 310)')),
+			E('table', { 'class': 'table' }, rows.map(function(r) {
+				return E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td left', 'width': '48%' }, r[0]),
+					E('td', { 'class': 'td left' }, txt(r[1]))
+				]);
+			}))
+		]));
+	}
+
+	if (tr069.length) {
+		var t0 = tr069[0];
+		var tRows = [
+			[ _('Admin State'), t0.enabled ? _('Enabled') : _('Disabled') ],
+			[ _('ACS URL'), txt(t0.acs_url) ],
+			[ _('ACS Username'), txt(t0.acs_username) ],
+			[ _('VLAN / PCP'), t0.vlan_id != null ? '%d (p%d)'.format(t0.vlan_id, t0.pcp || 0) : '-' ],
+			[ _('IP Host ME'), t0.ip_host_id != null ? '0x%04x'.format(t0.ip_host_id) : '-' ]
+		];
+		cards.push(E('div', { 'class': 'xpon-card' }, [
+			E('h4', { 'style': 'margin:0 0 8px;font-size:13px' }, _('TR-069 / CWMP (ME 340 / 137 / 148)')),
+			E('table', { 'class': 'table' }, tRows.map(function(r) {
+				return E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td left', 'width': '48%' }, r[0]),
+					E('td', { 'class': 'td left' }, txt(r[1]))
+				]);
+			}))
+		]));
+	}
+
+	if (sipAgents.length || sipUsers.length) {
+		var a0 = sipAgents[0] || {};
+		var uList = sipUsers.map(function(u) { return u.user_part_aor || u.username || ('0x' + Number(u.entity_id).toString(16)); });
+		var vRows = [
+			[ _('SIP Proxy / Outbound'), '%s / %s'.format(txt(a0.proxy_server), txt(a0.outbound_proxy)) ],
+			[ _('Registrar'), txt(a0.registrar) ],
+			[ _('Configured Lines (%d)').format(sipUsers.length), uList.length ? uList.join(', ') : '-' ],
+			[ _('Media / RTP Profiles'), '%d / %d'.format((voip.media_profiles || []).length, (voip.rtp_profiles || []).length) ],
+			[ _('POTS UNIs'), String(voip.pots_count || 0) ]
+		];
+		cards.push(E('div', { 'class': 'xpon-card' }, [
+			E('h4', { 'style': 'margin:0 0 8px;font-size:13px' }, _('VoIP / SIP (ME 150 / 153 / 142 / 143)')),
+			E('table', { 'class': 'table' }, vRows.map(function(r) {
+				return E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td left', 'width': '48%' }, r[0]),
+					E('td', { 'class': 'td left' }, txt(r[1]))
+				]);
+			}))
+		]));
+	}
+
+	if (ipHosts.length) {
+		var ihRows = ipHosts.map(function(ih) {
+			var mode = ih.dhcp ? 'DHCP' : (ih.ip ? ih.ip : _('Unconfigured'));
+			var cur = ih.current_ip ? ' → ' + ih.current_ip : '';
+			return [
+				'%s (0x%04x)'.format(ih.role.toUpperCase(), ih.entity_id),
+				'%s%s%s'.format(mode, cur, ih.vlan_id != null ? ' · VLAN ' + ih.vlan_id : '')
+			];
+		});
+		cards.push(E('div', { 'class': 'xpon-card' }, [
+			E('h4', { 'style': 'margin:0 0 8px;font-size:13px' }, _('IP Host / Management WAN (ME 134 / 136)')),
+			E('table', { 'class': 'table' }, ihRows.map(function(r) {
+				return E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td left', 'width': '48%' }, r[0]),
+					E('td', { 'class': 'td left' }, txt(r[1]))
+				]);
+			}))
+		]));
+	}
+
+	return E('div', { 'class': 'cbi-section' }, [
+		E('div', { 'class': 'xpon-diag-grid' }, cards)
+	]);
+}
+
 function renderDiagnosticsSection(data) {
 	var hw = data.hw || {};
 	var ploam = data.ploam || {};
@@ -963,6 +1068,7 @@ function renderDashboard(data) {
 		renderKpiRow(data),
 		renderTelemetryChart(data),
 		renderProvisioningSection(data),
+		renderServicesSection(data),
 		renderDiagnosticsSection(data)
 	]);
 }

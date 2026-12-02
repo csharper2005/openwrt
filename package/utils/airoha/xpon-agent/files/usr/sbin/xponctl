@@ -252,6 +252,13 @@ case 'omci': {
 	if (sub == 'status' && !length(ARGV)) {
 		result = rpc('omci_status', target_args());
 		mode = 'kv:status';
+	} else if (sub == 'services' && !length(ARGV)) {
+		result = rpc('omci_services', target_args());
+		mode = 'json';
+	} else if (sub == 'sync-services') {
+		let dry = (length(ARGV) && ARGV[0] == '--dry-run');
+		result = rpc('sync_services', target_args({ dry_run: dry }));
+		mode = 'json';
 	} else if (sub == 'mib') {
 		if (!length(ARGV)) usage(2);
 		let op = shift(ARGV);

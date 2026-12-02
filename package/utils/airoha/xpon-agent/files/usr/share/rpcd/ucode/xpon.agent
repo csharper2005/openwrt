@@ -9,6 +9,7 @@
  */
 
 import * as xpon from 'xpon';
+import * as fs from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { interval } from 'uloop';
@@ -424,20 +425,82 @@ function read_be16(bytes, off) {
 	return (bytes[off] << 8) | bytes[off + 1];
 }
 
+function read_be32(bytes, off) {
+	if (off + 3 >= length(bytes))
+		return null;
+	return ((bytes[off] & 0xff) * 16777216) +
+	       ((bytes[off + 1] & 0xff) << 16) +
+	       ((bytes[off + 2] & 0xff) << 8) +
+	       (bytes[off + 3] & 0xff);
+}
+
+function bytes_to_ipv4(bytes, off) {
+	off = off || 0;
+	if (!bytes || off + 3 >= length(bytes))
+		return null;
+	let a = bytes[off], b = bytes[off + 1], c = bytes[off + 2], d = bytes[off + 3];
+	if (a == 0 && b == 0 && c == 0 && d == 0)
+		return null;
+	return `${a}.${b}.${c}.${d}`;
+}
+
+function bytes_to_mac(bytes, off) {
+	off = off || 0;
+	if (!bytes || off + 5 >= length(bytes))
+		return null;
+	return sprintf('%02x:%02x:%02x:%02x:%02x:%02x',
+		       bytes[off], bytes[off + 1], bytes[off + 2],
+		       bytes[off + 3], bytes[off + 4], bytes[off + 5]);
+}
+
+function bytes_to_ascii(bytes) {
+	if (!bytes || !length(bytes))
+		return '';
+	let out = '';
+	for (let b in bytes) {
+		if (b == 0)
+			break;
+		if (b >= 32 && b <= 126)
+			out += chr(b);
+	}
+	return trim(out);
+}
+
 /*
  * Decode packed attributes for known OMCI MEs based on attr_mask and the
- * kernel's exact attribute layout (net/xpon/omci/mib.c).
+ * kernel's exact attribute layout (net/xpon/omci/classes.c).
  */
 const me_attr_sizes = {
 	'47':  [ 2, 1, 1, 2, 2, 2, 1, 1, 1, 6, 2, 2, 1 ],
+	'53':  [ 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2 ],
+	'58':  [ 1, 2, 2, 1, 2, 2, 2, 2, 2, 20, 7, 5, 7, 2 ],
 	'84':  [ 24, 1, 1 ],
 	'130': [ 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 24, 1, 1 ],
+	'134': [ 1, 6, 25, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 25, 25, 2 ],
+	'136': [ 2, 1, 1, 2 ],
+	'137': [ 2, 2 ],
+	'138': [ 1, 1, 4, 1, 2, 1, 1, 25 ],
+	'139': [ 2, 2, 2, 1 ],
+	'141': [ 2, 1, 1, 2, 2, 25, 25 ],
+	'142': [ 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2 ],
+	'143': [ 2, 2, 1, 1, 1, 1, 1, 2 ],
+	'146': [ 1, 1, 2, 2, 1, 2, 2, 2, 2 ],
+	'148': [ 1, 25, 25, 25, 25 ],
+	'150': [ 2, 2, 4, 4, 2, 4, 4, 2, 1, 2, 4, 0, 1, 1, 2 ],
+	'153': [ 2, 2, 25, 2, 2, 4, 2, 2, 2, 2, 1, 1 ],
+	'157': [ 1, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25 ],
 	'171': [ 1, 2, 2, 2, 1, 16, 2, 24 ],
 	'262': [ 2, 1, 1 ],
 	'266': [ 2, 1, 2, 2, 1, 1, 2, 1 ],
 	'268': [ 2, 2, 1, 2, 2, 1, 2, 1, 2, 1 ],
 	'281': [ 2, 1, 2, 2, 1, 1, 2, 1 ],
+	'307': [ 2, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25 ],
+	'309': [ 1, 1, 1, 2, 1, 4, 24, 24, 4, 1, 4, 4, 4, 4, 1, 3 ],
+	'310': [ 1, 2, 2, 4, 1, 20, 22 ],
+	'311': [ 1, 4, 4, 4, 4, 4 ],
 	'329': [ 1, 1, 25, 2, 2 ],
+	'340': [ 1, 2, 2 ],
+	'440': [ 1, 1, 2, 1, 1, 1, 2, 1, 8, 2, 1 ],
 };
 
 function decode_me_attrs(obj) {
@@ -453,6 +516,8 @@ function decode_me_attrs(obj) {
 		if (!(mask & bit))
 			continue;
 		let sz = sizes[i];
+		if (!sz)
+			continue;
 		if (pos + sz > length(bytes))
 			break;
 		attrs[i + 1] = slice(bytes, pos, pos + sz);
@@ -792,6 +857,498 @@ function synthesize_provisioning(gems, tconts, rules, mib_objects) {
 		g.vlans = sort(g.vlans, (a, b) => a - b);
 
 	return vlans;
+}
+
+/* ---------------- OMCI Service Resolver (IP Host / TR-069 / IPTV / VoIP / PTP) ---------------- */
+
+const voip_codec_names = {
+	'0': 'G.711 u-law', '4': 'G.723.1', '8': 'G.711 A-law',
+	'9': 'G.722', '15': 'G.728', '18': 'G.729'
+};
+
+const igmp_func_names = {
+	'0': 'snooping',
+	'1': 'snooping-proxy',
+	'2': 'proxy'
+};
+
+function synthesize_omci_services(mib_objects, gems, include_secrets) {
+	let by_class = {};
+	for (let obj in (mib_objects || [])) {
+		let cid = `${obj.class_id}`;
+		if (!by_class[cid])
+			by_class[cid] = {};
+		by_class[cid][`${obj.entity_id}`] = { obj, attrs: decode_me_attrs(obj) };
+	}
+
+	function get_me(cid, eid) {
+		if (eid == null || eid == 0xffff)
+			return null;
+		return by_class[`${cid}`]?.[`${eid}`] || null;
+	}
+
+	function resolve_string_me(eid) {
+		if (eid == null || eid == 0xffff)
+			return '';
+		let ls = get_me(157, eid);
+		if (ls) {
+			let n = ls.attrs[1] ? ls.attrs[1][0] : 15;
+			if (n > 15) n = 15;
+			let parts = [];
+			for (let i = 0; i < n; i++) {
+				if (ls.attrs[2 + i])
+					push(parts, bytes_to_ascii(ls.attrs[2 + i]));
+			}
+			return join('', parts);
+		}
+		let os = get_me(307, eid);
+		if (os) {
+			let parts = [];
+			for (let i = 0; i < 15; i++) {
+				if (os.attrs[2 + i])
+					push(parts, bytes_to_ascii(os.attrs[2 + i]));
+			}
+			return join('', parts);
+		}
+		return '';
+	}
+
+	function resolve_auth_me(eid) {
+		let am = get_me(148, eid);
+		if (!am)
+			return null;
+		let u1 = am.attrs[2] ? bytes_to_ascii(am.attrs[2]) : '';
+		let u2 = am.attrs[5] ? bytes_to_ascii(am.attrs[5]) : '';
+		let pw = am.attrs[3] ? bytes_to_ascii(am.attrs[3]) : '';
+		let res = {
+			entity_id: eid,
+			scheme: am.attrs[1] ? am.attrs[1][0] : 0,
+			username: u1 + u2,
+			realm: am.attrs[4] ? bytes_to_ascii(am.attrs[4]) : '',
+			has_password: length(pw) > 0
+		};
+		if (include_secrets)
+			res.password = pw;
+		return res;
+	}
+
+	function resolve_net_addr(eid) {
+		let na = get_me(137, eid);
+		if (!na)
+			return null;
+		let sec_ptr = na.attrs[1] ? read_be16(na.attrs[1], 0) : 0xffff;
+		let addr_ptr = na.attrs[2] ? read_be16(na.attrs[2], 0) : 0xffff;
+		return {
+			entity_id: eid,
+			address: resolve_string_me(addr_ptr),
+			auth: resolve_auth_me(sec_ptr)
+		};
+	}
+
+	/* Index TCP/UDP Config (ME 136): tcp_udp_id -> ip_host_id */
+	let tcp_to_iphost = {};
+	for (let eid, rec in (by_class['136'] || {})) {
+		let ih = rec.attrs[4] ? read_be16(rec.attrs[4], 0) : null;
+		if (ih != null && ih != 0xffff)
+			tcp_to_iphost[eid] = {
+				ip_host_id: ih,
+				port: rec.attrs[1] ? read_be16(rec.attrs[1], 0) : 0,
+				protocol: rec.attrs[2] ? rec.attrs[2][0] : 0,
+				tos: rec.attrs[3] ? rec.attrs[3][0] : 0
+			};
+	}
+
+	/* Classify IP Host roles following G.988 pointer chains */
+	let ip_host_roles = {};
+	let tr069_ip_hosts = {};
+
+	/* VEIP (329) -> TCP/UDP (136) -> IP Host (134) + TR-069 (340) */
+	for (let eid, rec in (by_class['329'] || {})) {
+		let tcp_ptr = rec.attrs[4] ? read_be16(rec.attrs[4], 0) : null;
+		let ih_info = tcp_ptr != null ? tcp_to_iphost[`${tcp_ptr}`] : null;
+		if (ih_info && get_me(340, int(eid))) {
+			ip_host_roles[`${ih_info.ip_host_id}`] = 'tr069';
+			tr069_ip_hosts[eid] = ih_info.ip_host_id;
+		}
+	}
+
+	/* SIP Agent (150) -> TCP/UDP (136) -> IP Host (134) */
+	for (let eid, rec in (by_class['150'] || {})) {
+		let tcp_ptr = rec.attrs[5] ? read_be16(rec.attrs[5], 0) : null;
+		let ih_info = tcp_ptr != null ? tcp_to_iphost[`${tcp_ptr}`] : null;
+		if (ih_info)
+			ip_host_roles[`${ih_info.ip_host_id}`] = 'voip';
+	}
+
+	/* RTP Profile (143) -> IP Host (134) */
+	for (let eid, rec in (by_class['143'] || {})) {
+		let ih = rec.attrs[8] ? read_be16(rec.attrs[8], 0) : null;
+		if (ih != null && ih != 0xffff && !ip_host_roles[`${ih}`])
+			ip_host_roles[`${ih}`] = 'voip';
+	}
+
+	/* Map IP Host -> VLAN via MAC Bridge Port (47, tp_type=2) + ME 84 */
+	let ip_host_vlans = {};
+	for (let eid, bp in (by_class['47'] || {})) {
+		let tp_type = bp.attrs[3] ? bp.attrs[3][0] : null;
+		let tp_ptr = bp.attrs[4] ? read_be16(bp.attrs[4], 0) : null;
+		if (tp_type != 2 || tp_ptr == null)
+			continue;
+		let vf = get_me(84, int(eid));
+		if (vf && vf.attrs[1]) {
+			let n = vf.attrs[3] ? min(vf.attrs[3][0], 12) : 12;
+			for (let i = 0; i < n; i++) {
+				let vid = read_be16(vf.attrs[1], i * 2) & 0x0fff;
+				if (vid > 0 && vid < 4095) {
+					ip_host_vlans[`${tp_ptr}`] = vid;
+					break;
+				}
+			}
+		}
+	}
+
+	/* 1. IP Hosts (ME 134) */
+	let ip_hosts = [];
+	for (let eid, rec in (by_class['134'] || {})) {
+		let opts = rec.attrs[1] ? rec.attrs[1][0] : 0;
+		let entry = {
+			entity_id: int(eid),
+			role: ip_host_roles[eid] || 'management',
+			vlan_id: ip_host_vlans[eid] ?? null,
+			dhcp: !!(opts & 0x01),
+			ping: !!(opts & 0x02),
+			traceroute: !!(opts & 0x04),
+			mac: bytes_to_mac(rec.attrs[2]),
+			ip: bytes_to_ipv4(rec.attrs[4]),
+			mask: bytes_to_ipv4(rec.attrs[5]),
+			gateway: bytes_to_ipv4(rec.attrs[6]),
+			dns_primary: bytes_to_ipv4(rec.attrs[7]),
+			dns_secondary: bytes_to_ipv4(rec.attrs[8]),
+			current_ip: bytes_to_ipv4(rec.attrs[9]),
+			current_mask: bytes_to_ipv4(rec.attrs[10]),
+			current_gateway: bytes_to_ipv4(rec.attrs[11]),
+			domain: rec.attrs[14] ? bytes_to_ascii(rec.attrs[14]) : '',
+			hostname: rec.attrs[15] ? bytes_to_ascii(rec.attrs[15]) : ''
+		};
+		/* Include if configured by OLT (DHCP/IP/role/VLAN) or non-zero entity */
+		if (entry.dhcp || entry.ip || entry.current_ip || entry.vlan_id != null ||
+		    entry.role != 'management' || entry.entity_id != 0)
+			push(ip_hosts, entry);
+	}
+
+	/* 2. TR-069 Management Server (ME 340) */
+	let tr069 = [];
+	for (let eid, rec in (by_class['340'] || {})) {
+		let admin = rec.attrs[1] ? rec.attrs[1][0] : 1;
+		let acs_ptr = rec.attrs[2] ? read_be16(rec.attrs[2], 0) : 0xffff;
+		let tag = rec.attrs[3] ? read_be16(rec.attrs[3], 0) : 0xffff;
+		let na = resolve_net_addr(acs_ptr);
+		let item = {
+			entity_id: int(eid),
+			enabled: admin == 0,
+			acs_url: na?.address || '',
+			acs_username: na?.auth?.username || '',
+			auth_scheme: na?.auth?.scheme ?? 0,
+			has_password: na?.auth?.has_password || false,
+			vlan_id: (tag != 0xffff && (tag & 0x0fff) > 0 && (tag & 0x0fff) < 4095) ? (tag & 0x0fff) : null,
+			pcp: (tag != 0xffff) ? ((tag >> 13) & 0x7) : null,
+			ip_host_id: tr069_ip_hosts[eid] ?? null
+		};
+		if (include_secrets && na?.auth?.password != null)
+			item.acs_password = na.auth.password;
+		push(tr069, item);
+	}
+
+	/* 3. IPTV / Multicast (ME 281 + 309 + 310 + 311) */
+	let mcast_profiles = [];
+	for (let eid, rec in (by_class['309'] || {})) {
+		let up_tci = rec.attrs[4] ? read_be16(rec.attrs[4], 0) : 0;
+		let ds_ctrl = rec.attrs[16] ? rec.attrs[16][0] : 0;
+		let ds_tci = rec.attrs[16] ? read_be16(rec.attrs[16], 1) : 0;
+		let fn = rec.attrs[2] ? rec.attrs[2][0] : 0;
+		push(mcast_profiles, {
+			entity_id: int(eid),
+			igmp_version: rec.attrs[1] ? rec.attrs[1][0] : 2,
+			igmp_function: fn,
+			igmp_function_name: igmp_func_names[`${fn}`] || 'snooping',
+			immediate_leave: rec.attrs[3] ? (rec.attrs[3][0] != 0) : false,
+			upstream_vid: (up_tci & 0x0fff) || null,
+			upstream_pcp: (up_tci >> 13) & 0x7,
+			upstream_tag_ctrl: rec.attrs[5] ? rec.attrs[5][0] : 0,
+			upstream_rate: rec.attrs[6] ? read_be32(rec.attrs[6], 0) : 0,
+			robustness: rec.attrs[10] ? rec.attrs[10][0] : 2,
+			querier_ip: bytes_to_ipv4(rec.attrs[11]),
+			query_interval: rec.attrs[12] ? read_be32(rec.attrs[12], 0) : 125,
+			downstream_tag_ctrl: ds_ctrl,
+			downstream_vid: (ds_ctrl != 0 && (ds_tci & 0x0fff) > 0 && (ds_tci & 0x0fff) < 4095) ?
+					(ds_tci & 0x0fff) : null,
+			downstream_pcp: ds_ctrl != 0 ? ((ds_tci >> 13) & 0x7) : null
+		});
+	}
+
+	let mcast_subscribers = [];
+	for (let eid, rec in (by_class['310'] || {})) {
+		push(mcast_subscribers, {
+			entity_id: int(eid),
+			me_type: rec.attrs[1] ? rec.attrs[1][0] : 0,
+			profile_id: rec.attrs[2] ? read_be16(rec.attrs[2], 0) : 0xffff,
+			max_groups: rec.attrs[3] ? read_be16(rec.attrs[3], 0) : 0,
+			max_bandwidth: rec.attrs[4] ? read_be32(rec.attrs[4], 0) : 0
+		});
+	}
+
+	let mcast_gems = [];
+	for (let eid, rec in (by_class['281'] || {})) {
+		let ctp_id = rec.attrs[1] ? read_be16(rec.attrs[1], 0) : null;
+		let ctp = get_me(268, ctp_id);
+		let port_id = (ctp && ctp.attrs[1]) ? read_be16(ctp.attrs[1], 0) : null;
+		if (port_id != null)
+			push_unique(mcast_gems, port_id);
+	}
+	for (let g in (gems || [])) {
+		if (g.type == 1 || g.direction == 2)
+			push_unique(mcast_gems, g.gem_port_id);
+	}
+
+	/* 4. VoIP / SIP (ME 53, 141, 142, 143, 150, 153) */
+	let sip_agents = [];
+	for (let eid, rec in (by_class['150'] || {})) {
+		let proxy_ptr = rec.attrs[1] ? read_be16(rec.attrs[1], 0) : 0xffff;
+		let out_ptr = rec.attrs[2] ? read_be16(rec.attrs[2], 0) : 0xffff;
+		let tcp_ptr = rec.attrs[5] ? read_be16(rec.attrs[5], 0) : 0xffff;
+		let reg_ptr = rec.attrs[10] ? read_be16(rec.attrs[10], 0) : 0xffff;
+		let reg_na = resolve_net_addr(reg_ptr);
+		push(sip_agents, {
+			entity_id: int(eid),
+			proxy_server: resolve_string_me(proxy_ptr),
+			outbound_proxy: resolve_string_me(out_ptr),
+			registrar: reg_na?.address || resolve_string_me(reg_ptr),
+			primary_dns: bytes_to_ipv4(rec.attrs[3]),
+			secondary_dns: bytes_to_ipv4(rec.attrs[4]),
+			tcp_udp_ptr: tcp_ptr != 0xffff ? tcp_ptr : null,
+			ip_host_id: tcp_to_iphost[`${tcp_ptr}`]?.ip_host_id ?? null,
+			reg_exp_time: rec.attrs[6] ? read_be32(rec.attrs[6], 0) : 3600
+		});
+	}
+
+	let sip_users = [];
+	for (let eid, rec in (by_class['153'] || {})) {
+		let agent_ptr = rec.attrs[1] ? read_be16(rec.attrs[1], 0) : 0xffff;
+		let aor_ptr = rec.attrs[2] ? read_be16(rec.attrs[2], 0) : 0xffff;
+		let auth_ptr = rec.attrs[4] ? read_be16(rec.attrs[4], 0) : 0xffff;
+		let pptp_ptr = rec.attrs[10] ? read_be16(rec.attrs[10], 0) : 0xffff;
+		let auth = resolve_auth_me(auth_ptr);
+		let u = {
+			entity_id: int(eid),
+			sip_agent_id: agent_ptr != 0xffff ? agent_ptr : null,
+			user_part_aor: resolve_string_me(aor_ptr),
+			display_name: rec.attrs[3] ? bytes_to_ascii(rec.attrs[3]) : '',
+			username: auth?.username || '',
+			has_password: auth?.has_password || false,
+			pptp_pots_id: pptp_ptr != 0xffff ? pptp_ptr : null
+		};
+		if (include_secrets && auth?.password != null)
+			u.password = auth.password;
+		push(sip_users, u);
+	}
+
+	let media_profiles = [];
+	for (let eid, rec in (by_class['142'] || {})) {
+		let codecs = [];
+		for (let idx in [ 3, 6, 9, 12 ]) {
+			if (rec.attrs[idx]) {
+				let c = rec.attrs[idx][0];
+				if (c != 255)
+					push(codecs, voip_codec_names[`${c}`] || `codec-${c}`);
+			}
+		}
+		push(media_profiles, {
+			entity_id: int(eid),
+			fax_mode: rec.attrs[1] ? rec.attrs[1][0] : 0,
+			codecs,
+			oob_dtmf: rec.attrs[15] ? (rec.attrs[15][0] != 0) : false
+		});
+	}
+
+	let rtp_profiles = [];
+	for (let eid, rec in (by_class['143'] || {})) {
+		push(rtp_profiles, {
+			entity_id: int(eid),
+			port_min: rec.attrs[1] ? read_be16(rec.attrs[1], 0) : 0,
+			port_max: rec.attrs[2] ? read_be16(rec.attrs[2], 0) : 0,
+			dscp: rec.attrs[3] ? rec.attrs[3][0] : 0,
+			ip_host_id: (rec.attrs[8] && read_be16(rec.attrs[8], 0) != 0xffff) ?
+				    read_be16(rec.attrs[8], 0) : null
+		});
+	}
+
+	/* 5. PTP / Time Status Message (ME 440) */
+	let time_status = null;
+	let ts_me = get_me(440, 0);
+	if (ts_me && (ts_me.obj.attr_mask || 0) != 0) {
+		time_status = {
+			domain: ts_me.attrs[1] ? ts_me.attrs[1][0] : 0,
+			utc_offset: ts_me.attrs[3] ? read_be16(ts_me.attrs[3], 0) : 0,
+			priority1: ts_me.attrs[4] ? ts_me.attrs[4][0] : 0,
+			clock_class: ts_me.attrs[5] ? ts_me.attrs[5][0] : 0,
+			priority2: ts_me.attrs[8] ? ts_me.attrs[8][0] : 0,
+			time_source: ts_me.attrs[11] ? ts_me.attrs[11][0] : 0
+		};
+	}
+
+	return {
+		ip_hosts,
+		tr069,
+		iptv: {
+			profiles: mcast_profiles,
+			subscribers: mcast_subscribers,
+			gem_ports: mcast_gems
+		},
+		voip: {
+			sip_agents,
+			sip_users,
+			media_profiles,
+			rtp_profiles,
+			pots_count: length(keys(by_class['53'] || {}))
+		},
+		time_status
+	};
+}
+
+function ipv4_to_hex(ip) {
+	if (!ip || type(ip) != 'string')
+		return '00000000';
+	let p = split(ip, '.');
+	if (length(p) != 4)
+		return '00000000';
+	return sprintf('%02x%02x%02x%02x', int(p[0]), int(p[1]), int(p[2]), int(p[3]));
+}
+
+function prefix_to_mask_hex(prefix) {
+	let n = int(prefix || 0);
+	if (n < 0) n = 0;
+	if (n > 32) n = 32;
+	let m = n == 0 ? 0 : ((0xffffffff << (32 - n)) & 0xffffffff);
+	return sprintf('%02x%02x%02x%02x', (m >> 24) & 0xff, (m >> 16) & 0xff,
+		       (m >> 8) & 0xff, m & 0xff);
+}
+
+/*
+ * Opt-in synchronization of OMCI-provisioned services (TR-069, IPTV, IP Host)
+ * into standard OpenWrt UCI configs (cwmp, network, igmpproxy).
+ * Controlled by /etc/config/xpon `config services 'services'` (all 0 by default).
+ */
+function sync_omci_services(dev_id, netdev_name, services, opts) {
+	let c = cursor();
+	let sec = c.get_all('xpon', 'services') || {};
+	let dry_run = !!(opts && opts.dry_run);
+	let do_tr069 = (opts && opts.sync_tr069 != null) ? !!opts.sync_tr069 : (sec.sync_tr069 == '1');
+	let do_iptv = (opts && opts.sync_iptv != null) ? !!opts.sync_iptv : (sec.sync_iptv == '1');
+	let do_iphost = (opts && opts.sync_ip_host != null) ? !!opts.sync_ip_host : (sec.sync_ip_host == '1');
+	let actions = [];
+	let base_dev = netdev_name || 'pon0';
+
+	if (do_tr069 && length(services.tr069)) {
+		let t = services.tr069[0];
+		let has_cwmp = fs.stat('/etc/config/cwmp') != null;
+		push(actions, {
+			service: 'tr069',
+			target: 'uci:cwmp',
+			available: has_cwmp,
+			applied: !dry_run && has_cwmp,
+			acs_url: t.acs_url,
+			enabled: t.enabled
+		});
+		if (!dry_run && has_cwmp) {
+			let cc = cursor();
+			cc.set('cwmp', 'acs', 'acs');
+			cc.set('cwmp', 'acs', 'url', t.acs_url || '');
+			if (t.acs_username)
+				cc.set('cwmp', 'acs', 'userid', t.acs_username);
+			if (t.acs_password)
+				cc.set('cwmp', 'acs', 'passwd', t.acs_password);
+			cc.set('cwmp', 'cpe', 'cpe');
+			cc.set('cwmp', 'cpe', 'enable', t.enabled ? '1' : '0');
+			cc.commit('cwmp');
+		}
+	}
+
+	if (do_iptv && length(services.iptv.profiles)) {
+		let p = services.iptv.profiles[0];
+		let vid = p.downstream_vid || p.upstream_vid;
+		let ifdev = vid ? `${base_dev}.${vid}` : base_dev;
+		let has_net = fs.stat('/etc/config/network') != null;
+		push(actions, {
+			service: 'iptv',
+			target: 'uci:network',
+			device: ifdev,
+			igmp_version: p.igmp_version,
+			igmp_function: p.igmp_function_name,
+			applied: !dry_run && has_net
+		});
+		if (!dry_run && has_net) {
+			let nc = cursor();
+			nc.set('network', 'pon_iptv', 'interface');
+			nc.set('network', 'pon_iptv', 'device', ifdev);
+			nc.set('network', 'pon_iptv', 'proto', 'none');
+			nc.set('network', 'pon_iptv', 'igmp_snooping', '1');
+			nc.commit('network');
+		}
+	}
+
+	if (do_iphost && length(services.ip_hosts)) {
+		let has_net = fs.stat('/etc/config/network') != null;
+		for (let ih in services.ip_hosts) {
+			let ifname = `pon_${ih.role}_${ih.entity_id}`;
+			let ifdev = ih.vlan_id ? `${base_dev}.${ih.vlan_id}` : base_dev;
+			let proto = ih.dhcp ? 'dhcp' : (ih.ip ? 'static' : 'none');
+			push(actions, {
+				service: 'ip_host',
+				interface: ifname,
+				device: ifdev,
+				proto,
+				role: ih.role,
+				applied: !dry_run && has_net && proto != 'none'
+			});
+			if (!dry_run && has_net && proto != 'none') {
+				let nc = cursor();
+				nc.set('network', ifname, 'interface');
+				nc.set('network', ifname, 'device', ifdev);
+				nc.set('network', ifname, 'proto', proto);
+				if (proto == 'static') {
+					nc.set('network', ifname, 'ipaddr', ih.ip);
+					if (ih.mask)
+						nc.set('network', ifname, 'netmask', ih.mask);
+					if (ih.gateway)
+						nc.set('network', ifname, 'gateway', ih.gateway);
+				}
+				nc.commit('network');
+
+				/* Feed active IPv4 back into ME 134 current_* attrs (9..11, mask 0x00e0) */
+				let st = event_bus ? event_bus.call(`network.interface.${ifname}`, 'status', {}) : null;
+				if (st && st['ipv4-address'] && length(st['ipv4-address'])) {
+					let a0 = st['ipv4-address'][0];
+					let gw = null;
+					for (let rt in (st.route || [])) {
+						if (rt.target == '0.0.0.0' && rt.mask == 0) {
+							gw = rt.nexthop;
+							break;
+						}
+					}
+					let hex_payload = ipv4_to_hex(a0.address) +
+							  prefix_to_mask_hex(a0.mask) +
+							  ipv4_to_hex(gw);
+					xpon.omci_mib_set(dev_id, 134, ih.entity_id, 0x00e0, hex_payload);
+				}
+			}
+		}
+	}
+
+	return {
+		dry_run,
+		enabled: { sync_ip_host: do_iphost, sync_iptv: do_iptv, sync_tr069: do_tr069 },
+		actions
+	};
 }
 
 /* ---------------- Optical & BoB Telemetry History Ring Buffer ---------------- */
@@ -1139,6 +1696,8 @@ const methods = {
 
 			let mib = !dev.is_ieee ? (xpon.omci_mib_list(id) || []) : [];
 			let vlans = synthesize_provisioning(gems, tconts, rules, mib);
+			let omci_services = !dev.is_ieee ?
+				synthesize_omci_services(mib, gems, false) : null;
 
 			let cfg_list = xpon.config_list(id) || [];
 			let config = {};
@@ -1166,6 +1725,7 @@ const methods = {
 				endpoints,
 				rules,
 				vlans,
+				omci_services: omci_services || {},
 				config
 			};
 		}
@@ -1455,6 +2015,42 @@ const methods = {
 			if (list == null)
 				return reply_error(request, xpon_failure('omci_mib_list'));
 			return { objects: map(list, decorate_mib) };
+		}
+	},
+
+	omci_services: {
+		args: { device: -1, netdev: '' },
+		call: function(request) {
+			let target = resolve_target(request);
+			let dev = xpon.dev_get(target);
+			if (dev == null)
+				return reply_error(request, xpon_failure('omci_services'));
+			let id = dev.dev_id ?? 0;
+			let mib = xpon.omci_mib_list(id) || [];
+			let gems = map(xpon.gems(id) || [], decorate_gem);
+			return { services: synthesize_omci_services(mib, gems, false) };
+		}
+	},
+
+	sync_services: {
+		args: { device: -1, netdev: '', dry_run: false, sync_ip_host: -1, sync_iptv: -1, sync_tr069: -1 },
+		call: function(request) {
+			let target = resolve_target(request);
+			let dev = xpon.dev_get(target);
+			if (dev == null)
+				return reply_error(request, xpon_failure('sync_services'));
+			let id = dev.dev_id ?? 0;
+			let mib = xpon.omci_mib_list(id) || [];
+			let gems = map(xpon.gems(id) || [], decorate_gem);
+			let services = synthesize_omci_services(mib, gems, true);
+			let opts = { dry_run: !!request.args.dry_run };
+			if (request.args.sync_ip_host != null && request.args.sync_ip_host >= 0)
+				opts.sync_ip_host = request.args.sync_ip_host > 0;
+			if (request.args.sync_iptv != null && request.args.sync_iptv >= 0)
+				opts.sync_iptv = request.args.sync_iptv > 0;
+			if (request.args.sync_tr069 != null && request.args.sync_tr069 >= 0)
+				opts.sync_tr069 = request.args.sync_tr069 > 0;
+			return sync_omci_services(id, dev.netdev, services, opts);
 		}
 	},
 

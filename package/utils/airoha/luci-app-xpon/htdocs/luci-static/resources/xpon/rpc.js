@@ -39,6 +39,7 @@ return baseclass.extend({
 	configGet: declare('config_get', [ 'device', 'netdev', 'key' ], { config: {} }),
 	configSet: declare('config_set', [ 'device', 'netdev', 'key', 'value' ], {}),
 	omciStatus: declare('omci_status', [ 'device', 'netdev' ], { status: {} }),
+	omciServices: declare('omci_services', [ 'device', 'netdev' ], { services: {} }),
 	omciMibList: declare('omci_mib_list', [ 'device', 'netdev' ], { objects: [] }),
 	omciMibGet: declare('omci_mib_get', [ 'device', 'netdev', 'class_id', 'entity_id', 'attr_mask' ], { object: {} }),
 	omciMibSet: declare('omci_mib_set', [ 'device', 'netdev', 'class_id', 'entity_id', 'attr_mask', 'data' ], {}),
@@ -47,5 +48,6 @@ return baseclass.extend({
 	omciRawTx: declare('omci_raw_tx', [ 'device', 'netdev', 'pdu', 'port_id' ], {}),
 	oamStatus: declare('oam_status', [ 'device', 'netdev' ], { status: {} }),
 	oamRawTx: declare('oam_raw_tx', [ 'device', 'netdev', 'frame', 'link_id' ], {}),
+	syncServices: declare('sync_services', [ 'device', 'netdev', 'dry_run', 'sync_ip_host', 'sync_iptv', 'sync_tr069' ], {}),
 	apply: declare('apply', [ 'device', 'netdev' ], {})
 });
