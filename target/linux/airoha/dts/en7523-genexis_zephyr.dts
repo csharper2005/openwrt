@@ -183,7 +183,7 @@
 	status = "okay";
 };
 
-&gdm2_eth {
+&gdm2 {
 	status = "okay";
 
 	phy-mode = "2500base-x";

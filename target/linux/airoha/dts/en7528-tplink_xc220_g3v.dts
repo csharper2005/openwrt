@@ -261,6 +261,11 @@ model = "TP-Link XC220-G3v";
 
 	optical-frontends = <&en7571>;
 	optical-frontend-names = "pon";
+
+	nvmem-cells = <&macaddr 0>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "pon0";
 };
 
 &eth {
@@ -272,15 +277,6 @@ model = "TP-Link XC220-G3v";
 
 	nvmem-cells = <&macaddr 0>;
 	nvmem-cell-names = "mac-address";
-};
-
-&gdm2_pon {
-	status = "okay";
-
-	nvmem-cells = <&macaddr 0>;
-	nvmem-cell-names = "mac-address";
-
-	openwrt,netdev-name = "pon0";
 };
 
 &switch {

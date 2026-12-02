@@ -214,7 +214,7 @@
 	status = "okay";
 };
 
-&gdm2_eth {
+&gdm2 {
 	status = "disabled";
 };
 

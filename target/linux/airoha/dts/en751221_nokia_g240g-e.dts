@@ -275,7 +275,6 @@
 	airoha,gpon-serial-from-mac;
 	omci-vendor-id = "ALCL";
 
-	omci-type = "sfu";
 	omci-ethernets = <&gsw_port1>, <&gsw_port2>, <&gsw_port3>, <&gsw_port4>;
 
 	optical-frontends = <&gn25l98>;
@@ -283,6 +282,11 @@
 
 	leds = <&pon_led>, <&pon_los>;
 	led-names = "fiber", "los";
+
+	nvmem-cells = <&macaddr_ri_3e 0>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "pon0";
 };
 
 &eth {
@@ -294,15 +298,6 @@
 
 	nvmem-cells = <&macaddr_ri_3e 0>;
 	nvmem-cell-names = "mac-address";
-};
-
-&gdm2_pon {
-	status = "okay";
-
-	nvmem-cells = <&macaddr_ri_3e 0>;
-	nvmem-cell-names = "mac-address";
-
-	openwrt,netdev-name = "pon0";
 };
 
 &switch0 {

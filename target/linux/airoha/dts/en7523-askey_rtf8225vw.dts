@@ -309,10 +309,6 @@ New Maping:
 
 	optical-frontends = <&en7571>;
 	optical-frontend-names = "pon";
-};
-
-&gdm2_pon {
-	status = "okay";
 
 	nvmem-cells = <&macaddr 0>;
 	nvmem-cell-names = "mac-address";

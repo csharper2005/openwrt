@@ -342,6 +342,11 @@
 
 	optical-frontends = <&en7571>;
 	optical-frontend-names = "pon";
+
+	nvmem-cells = <&macaddr_uboot 1>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "pon0";
 };
 
 &eth {
@@ -353,15 +358,6 @@
 
 	nvmem-cells = <&macaddr_uboot 0>;
 	nvmem-cell-names = "mac-address";
-};
-
-&gdm2_pon {
-	status = "okay";
-
-	nvmem-cells = <&macaddr_uboot 1>;
-	nvmem-cell-names = "mac-address";
-
-	openwrt,netdev-name = "pon0";
 };
 
 &switch {

@@ -243,10 +243,6 @@
 
 	leds = <&xpon_status>, <&los>;
 	led-names = "pon", "los";
-};
-
-&gdm2_pon {
-	status = "okay";
 
 	nvmem-cells = <&macaddr 0>;
 	nvmem-cell-names = "mac-address";

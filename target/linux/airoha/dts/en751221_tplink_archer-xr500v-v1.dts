@@ -330,10 +330,6 @@
 
 	optical-frontends = <&en7570>;
 	optical-frontend-names = "pon";
-};
-
-&gdm2_pon {
-	status = "okay";
 
 	nvmem-cells = <&macaddr_misc_f100 1>;
 	nvmem-cell-names = "mac-address";

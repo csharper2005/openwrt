@@ -190,10 +190,6 @@
 
 	optical-frontends = <&gn25l98>;
 	optical-frontend-names = "pon";
-};
-
-&gdm2_pon {
-	status = "okay";
 
 	openwrt,netdev-name = "pon0";
 };

@@ -99,13 +99,6 @@
 	nvmem-cell-names = "mac-address";
 };
 
-&gdm2_pon {
-	status = "okay";
-
-	nvmem-cells = <&macaddr_ri_440 1>;
-	nvmem-cell-names = "mac-address";
-};
-
 &xpon_phy {
 	status = "okay";
 
@@ -115,8 +108,8 @@
 &xpon {
 	status = "okay";
 
-	nvmem-cells = <&gpon_serial_ri_6c0>;
-	nvmem-cell-names = "gpon-serial-number";
+	nvmem-cells = <&gpon_serial_ri_6c0>, <&macaddr_ri_440 1>;
+	nvmem-cell-names = "gpon-serial-number", "mac-address";
 
 	optical-frontends = <&ux3320>;
 	optical-frontend-names = "pon";

@@ -55,7 +55,7 @@
 	status = "okay";
 };
 
-&gdm2_eth {
+&gdm2 {
 	status = "okay";
 
 	nvmem-cells = <&macaddr_hard 5>;
