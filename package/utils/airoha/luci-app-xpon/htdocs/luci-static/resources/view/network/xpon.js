@@ -47,15 +47,36 @@ function normalizeHex(value, maxBytes) {
 function mibCategory(classId) {
 	classId = Number(classId);
 	if (classId === 2 || classId === 5 || classId === 6 || classId === 7 ||
-	    classId === 131 || classId === 256 || classId === 257)
+	    classId === 131 || classId === 133 || classId === 134 || classId === 136 ||
+	    classId === 137 || classId === 148 || classId === 157 || classId === 158 ||
+	    classId === 159 || classId === 160 || classId === 256 || classId === 257 ||
+	    classId === 264 || classId === 273 || classId === 274 || classId === 279 ||
+	    classId === 287 || classId === 288 || classId === 289 || classId === 297 ||
+	    classId === 307 || classId === 308 || classId === 318 || classId === 330 ||
+	    classId === 331 || classId === 332 || classId === 335 || classId === 336 ||
+	    classId === 340 || classId === 426 || classId === 440)
 		return 'equipment';
 	if (classId === 262 || classId === 263 || classId === 266 ||
-	    classId === 268 || classId === 277 || classId === 278 || classId === 281)
+	    classId === 268 || classId === 272 || classId === 277 ||
+	    classId === 278 || classId === 280 || classId === 281)
 		return 'gpon';
-	if (classId === 11 || classId === 45 || classId === 47 ||
-	    classId === 78 || classId === 84 || classId === 130 ||
-	    classId === 171 || classId === 329)
+	if (classId === 11 || classId === 45 || classId === 46 || classId === 47 ||
+	    classId === 48 || classId === 49 || classId === 50 || classId === 78 ||
+	    classId === 79 || classId === 84 || classId === 130 || classId === 171 ||
+	    classId === 298 || classId === 299 || classId === 300 || classId === 309 ||
+	    classId === 310 || classId === 311 || classId === 329 || classId === 348)
 		return 'bridge';
+	if (classId === 24 || classId === 51 || classId === 52 || classId === 89 ||
+	    classId === 135 || classId === 140 || classId === 144 || classId === 151 ||
+	    classId === 152 || classId === 267 || classId === 276 || classId === 296 ||
+	    classId === 312 || classId === 321 || classId === 322 || classId === 334 ||
+	    classId === 341 || classId === 342 || classId === 343 || classId === 344 ||
+	    classId === 425 || classId === 453 || classId === 454)
+		return 'pm';
+	if (classId === 53 || classId === 58 || classId === 138 || classId === 139 ||
+	    classId === 141 || classId === 142 || classId === 143 || classId === 145 ||
+	    classId === 146 || classId === 150 || classId === 153 || classId === 155)
+		return 'voip';
 	return 'vendor';
 }
 
@@ -295,7 +316,9 @@ return view.extend({
 			E('option', { 'value': 'all' }, _('All categories')),
 			E('option', { 'value': 'equipment' }, _('Equipment & Management')),
 			E('option', { 'value': 'gpon' }, _('GPON / ANI')),
-			E('option', { 'value': 'bridge' }, _('Bridge, VLAN & UNI')),
+			E('option', { 'value': 'bridge' }, _('Bridge, VLAN, Multicast & UNI')),
+			E('option', { 'value': 'pm' }, _('Performance Monitoring')),
+			E('option', { 'value': 'voip' }, _('VoIP & POTS')),
 			E('option', { 'value': 'vendor' }, _('Vendor & Other'))
 		]);
 		var searchInput = E('input', {
