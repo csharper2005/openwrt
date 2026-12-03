@@ -897,16 +897,16 @@ return view.extend({
 	},
 
 	handleSave: function(ev) {
-		var tasks = [];
-		if (this.configMap) tasks.push(this.configMap.save());
-		if (this.eponMap) tasks.push(this.eponMap.save());
-		return Promise.all(tasks);
+		var p = Promise.resolve();
+		if (this.configMap) p = p.then(L.bind(this.configMap.save, this.configMap));
+		if (this.eponMap) p = p.then(L.bind(this.eponMap.save, this.eponMap));
+		return p;
 	},
 
 	handleReset: function(ev) {
-		var tasks = [];
-		if (this.configMap) tasks.push(this.configMap.reset());
-		if (this.eponMap) tasks.push(this.eponMap.reset());
-		return Promise.all(tasks);
+		var p = Promise.resolve();
+		if (this.configMap) p.then(L.bind(this.configMap.reset, this.configMap));
+		if (this.eponMap) p.then(L.bind(this.eponMap.reset, this.eponMap));
+		return p;
 	}
 });
