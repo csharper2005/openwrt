@@ -4,6 +4,13 @@ RAMFS_COPY_BIN='fitblk fit_check_sign yafut'
 ROUTERBOOT_KERNEL_MAX_SIZE=$((7 * 1024 * 1024))
 ROUTERBOOT_KERNEL_MTD_SIZE=$((8 * 1024 * 1024))
 
+h3c_initial_setup()
+{
+	[ "$(rootfs_type)" = "tmpfs" ] || return 0
+
+	fw_setenv bootcmd "flash read 0xc0000 0x800000 0x85000000; bootm 0x85000000"
+}
+
 routerboot_kernel_from_sysupgrade() {
 	local image="$1"
 	local output="$2"
@@ -71,52 +78,69 @@ platform_do_upgrade_mikrotik_nand() {
 }
 
 platform_do_upgrade() {
-  local board=$(board_name)
+	local board=$(board_name)
 
-  case "$board" in
-  askey,rtf8225vw |\
-  genexis,arcee |\
-  genexis,e650 |\
-  genexis,laxy |\
-  genexis,pixly_r1 |\
-  genexis,rodimus_r1 |\
-  genexis,zephyr |\
-  mitrastar,gpt-2742gx4x5v6 |\
-  tplink,ex530v-v1 |\
-  tplink,xx230v-v1)
-    fit_do_upgrade "$1"
-    ;;
-  mikrotik,e50ug |\
-  mikrotik,e60iugs |\
-  mikrotik,e62iugs-2axd5axt)
-    platform_do_upgrade_mikrotik_nand "$1"
-    ;;
-  *)
-    nand_do_upgrade "$1"
-    ;;
-  esac
-  sync
+	case "$board" in
+	askey,rtf8225vw |\
+	genexis,arcee |\
+	genexis,e650 |\
+	genexis,laxy |\
+	genexis,pixly_r1 |\
+	genexis,rodimus_r1 |\
+	genexis,zephyr |\
+	mitrastar,gpt-2742gx4x5v6 |\
+	tplink,ex530v-v1 |\
+	tplink,xx230v-v1)
+		fit_do_upgrade "$1"
+		;;
+	mikrotik,e50ug |\
+	mikrotik,e60iugs |\
+	mikrotik,e62iugs-2axd5axt)
+		platform_do_upgrade_mikrotik_nand "$1"
+		;;
+	*)
+		nand_do_upgrade "$1"
+		;;
+	esac
+	sync
 }
 
 platform_check_image() {
-  local board=$(board_name)
-  [ "$#" -gt 1 ] && return 1
+	local board=$(board_name)
+	[ "$#" -gt 1 ] && return 1
 
-  case "$board" in
-  askey,rtf8225vw |\
-  genexis,arcee |\
-  genexis,e650 |\
-  genexis,laxy |\
-  genexis,pixly_r1 |\
-  genexis,rodimus_r1 |\
-  genexis,zephyr |\
-  mitrastar,gpt-2742gx4x5v6 |\
-  tplink,ex530v-v1 |\
-  tplink,xx230v-v1)
-    fit_check_image "$1"
-    return $?
-    ;;
-  esac
+	case "$board" in
+	askey,rtf8225vw |\
+	genexis,arcee |\
+	genexis,e650 |\
+	genexis,laxy |\
+	genexis,pixly_r1 |\
+	genexis,rodimus_r1 |\
+	genexis,zephyr |\
+	mitrastar,gpt-2742gx4x5v6 |\
+	tplink,ex530v-v1 |\
+	tplink,xx230v-v1)
+		fit_check_image "$1"
+		return $?
+		;;
+	h3c,hl202-du)
+		nand_do_platform_check "$board" "$1"
+		return $?
+		;;
+	esac
 
-  return 0
+	return 0
 }
+
+platform_pre_upgrade() {
+	local board=$(board_name)
+
+	case "$board" in
+	h3c,hl202-du)
+		h3c_initial_setup
+		;;
+	*)
+		;;
+	esac
+}
+

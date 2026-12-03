@@ -99,6 +99,28 @@ define Device/genexis_zephyr
 endef
 TARGET_DEVICES += genexis_zephyr
 
+define Device/h3c_hl202-du
+  $(call Device/FitImageLzma)
+  DEVICE_VENDOR := H3C
+  DEVICE_MODEL := HL202-DU
+  DEVICE_DTS := en7523-h3c_hl202-du
+  KERNEL_LOADADDR := 0x80208000
+  KERNEL_SIZE := 6144k
+  IMAGE_SIZE := 40960k
+  BLOCKSIZE := 128k
+  PAGESIZE := 2048
+  UBINIZE_OPTS := -E 5
+  DEVICE_PACKAGES := airoha-en7523-kite-npu-firmware \
+	airoha-en7571-firmware bridger kmod-gpio-button-hotplug \
+	kmod-leds-gpio kmod-mt7915e kmod-mt7916-firmware \
+	kmod-phy-airoha-en8811h uboot-envtools wpad-mbedtls
+  IMAGES += factory.bin
+  IMAGE/factory.bin := append-kernel | pad-to $$$$(KERNEL_SIZE) | \
+	append-ubi | check-size
+  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
+endef
+TARGET_DEVICES += h3c_hl202-du
+
 define Device/mikrotik_e50ug
   $(Device/RouterBoot)
   DEVICE_MODEL := E50UG (hEX refresh)

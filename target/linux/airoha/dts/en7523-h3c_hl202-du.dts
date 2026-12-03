@@ -1,0 +1,372 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/dts-v1/;
+
+/* Bootloader installs ATF here */
+/memreserve/ 0x80000000 0x80000;
+
+#include "en7523.dtsi"
+
+/ {
+	model = "H3C HL202-DU";
+	compatible = "h3c,hl202-du", "airoha,en7523";
+
+	aliases {
+		led-boot = &led_status_green;
+		led-failsafe = &led_status_green;
+		led-running = &led_status_green;
+		led-upgrade = &led_status_red;
+
+		serial0 = &uart1;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200 earlycon=uart8250,mmio32,0x1fbf0000,115200n8";
+		stdout-path = "serial0:115200n8";
+		linux,usable-memory-range = <0x80200000 0x1fe00000>;
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		button-0 {
+			label = "reset";
+			gpios = <&pinctrl 0 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RESTART>;
+			debounce-interval = <60>;
+		};
+
+		button-1 {
+			label = "wps";
+			gpios = <&pinctrl 4 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_RFKILL>;
+			debounce-interval = <60>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_status_green: led-0 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&pinctrl 6 GPIO_ACTIVE_LOW>;
+		};
+
+		led_status_red: led-1 {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&pinctrl 10 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x80000000 0x20000000>;
+	};
+
+	virtual_flash {
+		compatible = "mtd-concat";
+		devices = <&ubi1 &ubi2 &ubi3 &ubi4 &ubi5 &ubi6>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "ubi";
+				reg = <0x0 0x0>;
+			};
+		};
+	};
+};
+
+&eth {
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+
+	en7571: lddla@70 {
+		compatible = "airoha,en7571";
+		reg = <0x70>;
+
+		nvmem-cells = <&gponcal_reservearea_1c0400>;
+		nvmem-cell-names = "calibration";
+
+		#optical-frontend-cells = <0>;
+	};
+};
+
+&usb0_phy {
+	status = "okay";
+};
+
+&gdm1 {
+	status = "okay";
+
+	nvmem-cells = <&macaddr_ethaddr 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&gdm2_pon {
+	status = "okay";
+
+	nvmem-cells = <&macaddr_ethaddr 0>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "pon0";
+};
+
+&gdm3_usb {
+	status = "okay";
+
+	phy-mode = "2500base-x";
+	phy-handle = <&en8811>;
+
+	nvmem-cells = <&macaddr_ethaddr 0>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "lan1";
+};
+
+&spi0 {
+	flash@0 {
+		reg = <0>;
+		compatible = "spi-nand";
+		spi-max-frequency = <50000000>;
+		spi-tx-bus-width = <1>;
+		spi-rx-bus-width = <2>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0_all {
+				label = "ALL";
+				reg = <0x0 0x0>;
+				read-only;
+			};
+
+			partition@0 {
+				label = "bootloader";
+				reg = <0x0 0x60000>;
+				read-only;
+			};
+
+			partition@60000 {
+				label = "u-boot-env";
+				reg = <0x60000 0x20000>;
+
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@1c000 {
+					label = "env";
+					reg = <0x1c000 0x4000>;
+					read-only;
+
+					nvmem-layout {
+						compatible = "u-boot,env";
+
+						macaddr_ethaddr: ethaddr {
+							compatible = "mac-base";
+							#nvmem-cell-cells = <1>;
+						};
+					};
+				};
+			};
+
+			partition@c0000 {
+				label = "tclinux";
+				reg = <0xc0000 0x2800000>;
+
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "kernel";
+					reg = <0x0 0x600000>;
+				};
+
+				ubi1: partition@800000 {
+					label = "rootfs_1";
+					reg = <0x600000 0x2200000>;
+				};
+			};
+
+			ubi2: partition@28c0000 {
+				label = "tclinux2";
+				reg = <0x28c0000 0x2800000>;
+			};
+
+			ubi3: partition@50c0000 {
+				label = "opt0";
+				reg = <0x50c0000 0x1000000>;
+			};
+
+			ubi4: partition@60c0000 {
+				label = "opt1";
+				reg = <0x60c0000 0x1000000>;
+			};
+
+			ubi5: partition@70c0000 {
+				label = "ubifs";
+				reg = <0x70c0000 0x6600000>;
+			};
+
+			ubi6: partition@d6c0000 {
+				label = "config";
+				reg = <0xd6c0000 0x200000>;
+			};
+
+			partition@ddc0000 {
+				label = "reservearea";
+				reg = <0xddc0000 0x240000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					eeprom_reservearea_4c000: eeprom@4c000 {
+						reg = <0x4c000 0x1000>;
+					};
+
+					gponserial_reservearea_14102c: gponserial@14102c {
+						reg = <0x14102c 0x000c>;
+					};
+
+					gponpass_reservearea_141090: gponpass@141090 {
+						reg = <0x141090 0x000a>;
+					};
+
+					gponcal_reservearea_1c0400: gponcal@1c0400 {
+						reg = <0x1c0400 0xff>;
+					};
+				};
+			};
+		};
+	};
+};
+
+&npu {
+	status = "okay";
+
+	firmware-names = "rv32", "data";
+	firmware-name = "airoha/en7523_kite_npu_rv32.bin",
+			"airoha/en7523_kite_npu_data.bin";
+};
+
+&pcie0 {
+	status = "okay";
+	/delete-property/ pinctrl-names;
+	/delete-property/ pinctrl-0;
+};
+
+&pcie0_slot0 {
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+
+		nvmem-cells = <&eeprom_reservearea_4c000>;
+		nvmem-cell-names = "eeprom";
+
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		airoha,npu = <&npu>;
+		airoha,eth = <&eth>;
+
+		band@0 {
+			reg = <0>;
+
+			nvmem-cells = <&macaddr_ethaddr 4>;
+			nvmem-cell-names = "mac-address";
+		};
+
+		band@1 {
+			reg = <1>;
+
+			nvmem-cells = <&macaddr_ethaddr 5>;
+			nvmem-cell-names = "mac-address";
+		};
+	};
+};
+
+&pcie1 {
+	status = "okay";
+
+	/delete-property/ pinctrl-names;
+	/delete-property/ pinctrl-0;
+};
+
+&pcie1_slot1 {
+	wifi-hif@0,0 {
+		reg = <0x0000 0 0 0 0>;
+	};
+};
+
+
+&gsw_phy4 {
+	status = "okay";
+};
+
+&gsw_port4 {
+	status = "okay";
+
+	label = "lan2";
+
+	nvmem-cells = <&macaddr_ethaddr 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&gsw_port6 {
+	status = "okay";
+};
+
+&switch {
+	status = "okay";
+
+	pinctrl-names = "default";
+	pinctrl-0 = <&mdio_pins>;
+};
+
+&usb_pcs {
+	status = "okay";
+};
+
+&mdio {
+	status = "okay";
+
+	en8811: ethernet-phy@f {
+		compatible = "ethernet-phy-id03a2.a411";
+		reg = <15>;
+
+		reset-gpios = <&pinctrl 7 GPIO_ACTIVE_LOW>;
+		reset-assert-us = <100000>;
+		reset-deassert-us = <100000>;
+	};
+};
+
+&xpon_phy {
+	status = "okay";
+};
+
+&xpon {
+	status = "okay";
+
+	omci-vendor-id = "H3CT";
+
+	nvmem-cells = <&gponserial_reservearea_14102c>,
+		      <&gponpass_reservearea_141090>;
+	nvmem-cell-names = "gpon-serial-number",
+			   "gpon-password";
+
+	optical-frontends = <&en7571>;
+};
