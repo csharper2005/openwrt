@@ -103,9 +103,16 @@ const olt_profile_values = {
 	adtran: 8,
 	bt_pon: 9,
 	genexis: 10,
+	gnxs: 10,
 	tplink: 11,
 	zyxel: 12
 };
+
+const olt_profile_names = [
+	'unspecified', 'generic', 'auto', 'nokia-alcl',
+	'dasan', 'huawei', 'fiberhome', 'zte',
+	'adtran', 'bt_pon', 'genexis', 'tplink', 'zyxel'
+];
 
 const olt_quirk_bits = [
 	[ 1 << 0, 'allow-set-create' ],
