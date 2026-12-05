@@ -88,16 +88,24 @@ const rule_dir_names = { '1': 'upstream', '2': 'downstream', '3': 'bidir' };
 const source_names = [ 'unspecified', 'default', 'device-tree', 'nvmem', 'driver', 'netlink', 'sysfs' ];
 
 const olt_profile_values = {
-	unspecified: 0, none: 0, off: 0,
-	generic: 1, auto: 2,
-	'nokia-alcl': 3, nokia: 3, alcl: 3,
-	dasan: 4, huawei: 5, fiberhome: 6, zte: 7
+	unspecified: 0,
+	none: 0,
+	off: 0,
+	generic: 1,
+	auto: 2,
+	'nokia-alcl': 3,
+	nokia: 3,
+	alcl: 3,
+	dasan: 4,
+	huawei: 5,
+	fiberhome: 6,
+	zte: 7,
+	adtran: 8,
+	bt_pon: 9,
+	genexis: 10,
+	tplink: 11,
+	zyxel: 12
 };
-
-const olt_profile_names = [
-	'unspecified', 'generic', 'auto', 'nokia-alcl',
-	'dasan', 'huawei', 'fiberhome', 'zte'
-];
 
 const olt_quirk_bits = [
 	[ 1 << 0, 'allow-set-create' ],

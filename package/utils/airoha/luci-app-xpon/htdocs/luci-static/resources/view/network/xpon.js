@@ -222,16 +222,36 @@ return view.extend({
 
 		/* Tab: Interoperability & Control */
 		o = s.taboption('interop', form.ListValue, 'olt_profile', _('OLT interoperability profile'));
-		[ ['auto', _('Auto detect from OLT-G')], ['generic', _('Generic ITU-T G.988')],
-		  ['nokia-alcl', _('Nokia / Alcatel-Lucent')], ['dasan', _('DASAN')],
-		  ['huawei', _('Huawei')], ['fiberhome', _('FiberHome')], ['zte', _('ZTE')],
-		  ['unspecified', _('Unspecified')] ].forEach(function(v) { o.value(v[0], v[1]); });
+		[ ['auto', _('Auto detect from OLT-G')],
+			['generic', _('Generic ITU-T G.988')],
+			['nokia-alcl', _('Nokia / Alcatel-Lucent')],
+			['dasan', _('DASAN')],
+			['huawei', _('Huawei')],
+			['fiberhome', _('FiberHome')],
+			['zte', _('ZTE')],
+			['adtran', _('Adtran')],
+			['bt_pon', _('BT_PON')],
+			['genexis', _('Genexis')],
+			['tplink', _('TP-Link')],
+			['zyxel', _('Zyxel')],
+			['unspecified', _('Unspecified')]
+		].forEach(function (v) { o.value(v[0], v[1]); });
 		o.default = 'auto';
 
 		o = s.taboption('interop', form.ListValue, 'olt_profile_force', _('Force OLT profile'));
-		[ ['unspecified', _('Do not force')], ['generic', _('Generic')],
-		  ['nokia-alcl', _('Nokia / Alcatel-Lucent')], ['dasan', _('DASAN')],
-		  ['huawei', _('Huawei')], ['fiberhome', _('FiberHome')], ['zte', _('ZTE')] ].forEach(function(v) { o.value(v[0], v[1]); });
+		[ ['unspecified', _('Do not force')],
+			['generic', _('Generic')],
+			['nokia-alcl', _('Nokia / Alcatel-Lucent')],
+			['dasan', _('DASAN')],
+			['huawei', _('Huawei')],
+			['fiberhome', _('FiberHome')],
+			['zte', _('ZTE')],
+			['adtran', _('Adtran')],
+			['bt_pon', _('BT_PON')],
+			['genexis', _('Genexis')],
+			['tplink', _('TP-Link')],
+			['zyxel', _('Zyxel')],
+		].forEach(function (v) { o.value(v[0], v[1]); });
 		o.default = 'unspecified';
 
 		o = s.taboption('interop', form.Flag, 'omci_permissive', _('OMCI permissive mode'));
