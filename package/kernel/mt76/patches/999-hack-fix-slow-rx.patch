@@ -1,0 +1,11 @@
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -392,6 +392,8 @@ int mt7915_npu_init(struct mt7915_dev *dev)
+ 	enum airoha_npu_wlan_chip model;
+ 	u8 queue;
+	int i, j, err;
++
++		return 0;
+ 
+ 	bridge = pci_find_host_bridge(to_pci_dev(device)->bus);
+ 	err = of_address_to_resource(bridge->dev.parent->of_node, 0, &res);
