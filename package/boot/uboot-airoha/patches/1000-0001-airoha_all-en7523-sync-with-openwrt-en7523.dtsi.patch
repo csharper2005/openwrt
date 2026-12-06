@@ -1,4 +1,4 @@
-From 92744ac8439d9f169745882d1f2b01253b2a8c04 Mon Sep 17 00:00:00 2001
+From 72ba5369ad40fdf0cf47a5175de3b367c37891ac Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 23 Jun 2026 13:53:15 -0300
 Subject: [PATCH] en7523: sync with openwrt en7523.dtsi

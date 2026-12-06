@@ -1,3 +1,4 @@
+From 71320d57e8792a2abcaeb5fa6f22efda8cc21c84 Mon Sep 17 00:00:00 2001
 From: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 Date: Fri, 27 Nov 2026 05:46:00 +0530
 Subject: [PATCH] arm: dts: an7552: fix spi0 alias in an7552.dtsi
@@ -10,6 +11,7 @@ Signed-off-by: Ifran Ali <khanu.i.i.k.2000@gmail.com>
  arch/arm/dts/an7552.dtsi | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
+diff --git a/arch/arm/dts/an7552.dtsi b/arch/arm/dts/an7552.dtsi
 --- a/arch/arm/dts/an7552.dtsi
 +++ b/arch/arm/dts/an7552.dtsi
 @@ -15,7 +15,7 @@
@@ -20,3 +22,5 @@ Signed-off-by: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 +		spi0 = &spi0;
  		ethernet0 = &gdm1;
  	};
+ 
+

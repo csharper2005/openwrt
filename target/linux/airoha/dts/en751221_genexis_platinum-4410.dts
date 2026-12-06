@@ -15,6 +15,8 @@
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
 		linux,usable-memory-range = <0x00020000 0x03fe0000>;
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 };
 
@@ -26,86 +28,105 @@
 		spi-rx-bus-width = <2>;
 		spi-tx-bus-width = <1>;
 		nand-ecc-engine = <&nand>;
-		econet,bmt;
-		econet,bbt-table-size = <250>;
 
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
 
 			partition@0 {
-				label = "bootloader";
-				reg = <0x0 0x40000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
+			};
 
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
+			partition@100000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x100000 0x1f80000>;
 
-					macaddr_bootloader_ff48: macaddr@ff48 {
-						compatible = "mac-base";
-						reg = <0xff48 0x6>;
-						#nvmem-cell-cells = <1>;
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							macaddr_bootloader_ff48: macaddr@ff48 {
+								compatible = "mac-base";
+								reg = <0xff48 0x6>;
+								#nvmem-cell-cells = <1>;
+							};
+						};
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							/*
+							 * Factory EN7570 data: 100 big-endian 32-bit words.
+							 * The GPON magic is at cell offset 0x94.
+							 */
+							en7570_calibration: calibration@c0447 {
+								reg = <0xc0447 0x190>;
+							};
+
+							eeprom_reserve_140000: eeprom@140000 {
+								reg = <0x140000 0x400>;
+							};
+						};
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
 					};
 				};
-			};
-
-			partition@40000 {
-				label = "romfile";
-				reg = <0x40000 0x40000>;
-			};
-
-			partition@80000 {
-				label = "tclinux";
-				reg = <0x80000 0x1000000>;
-				econet,enable-remap;
-			};
-
-			/* Nested inside tclinux. */
-			partition@480000 {
-				label = "rootfs";
-				reg = <0x480000 0xb80000>;
-				linux,rootfs;
-			};
-
-			partition@1080000 {
-				label = "tclinux_slave";
-				reg = <0x1080000 0x1000000>;
 			};
 
 			partition@2080000 {
 				label = "yaffs";
 				reg = <0x2080000 0x2900000>;
+				read-only;
 			};
 
 			partition@4980000 {
 				label = "unknown";
 				reg = <0x4980000 0x24c0000>;
+				read-only;
 			};
 
 			partition@6e40000 {
 				label = "reservearea";
 				reg = <0x6e40000 0x1c0000>;
-
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
-
-					/*
-					 * Factory EN7570 data: 100 big-endian 32-bit words.
-					 * The GPON magic is at cell offset 0x94.
-					 */
-					en7570_calibration: calibration@c0447 {
-						reg = <0xc0447 0x190>;
-					};
-
-					eeprom_reserve_140000: eeprom@140000 {
-						reg = <0x140000 0x400>;
-					};
-				};
+				read-only;
 			};
 		};
 	};
@@ -157,7 +178,7 @@
 
 	optical-frontends = <&en7570>;
 	optical-frontend-names = "pon";
-	
+
 	openwrt,netdev-name = "pon0";
 
 	nvmem-cells = <&macaddr_bootloader_ff48 1>;

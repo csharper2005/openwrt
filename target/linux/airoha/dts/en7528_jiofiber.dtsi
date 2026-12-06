@@ -14,6 +14,8 @@
 
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 
 	reg_usb1_vbus: regulator-usb1-vbus {
@@ -37,21 +39,6 @@
 		regulator-always-on;
 	};
 
-	virtual_flash {
-		compatible = "mtd-concat";
-		devices = <&rootA &root1>;
-
-		partitions {
-			compatible = "fixed-partitions";
-			#address-cells = <1>;
-			#size-cells = <1>;
-
-			partition@0 {
-				label = "ubi";
-				reg = <0x0 0x0>;
-			};
-		};
-	};
 };
 
 &usb0 {
@@ -101,6 +88,39 @@
 	nvmem-cell-names = "mac-address";
 };
 
+&i2c0 {
+	status = "okay";
+
+	en7571: lddla@70 {
+		compatible = "airoha,en7571";
+		reg = <0x70>;
+
+		nvmem-cells = <&en7571_bob>;
+		nvmem-cell-names = "calibration";
+
+		#bob-cells = <0>;
+	};
+};
+
+&xpon_phy {
+	status = "okay";
+};
+
+&xpon {
+	status = "okay";
+
+	airoha,gpon-serial-from-mac;
+	omci-vendor-id = "TPLG";
+
+	bobs = <&en7571>;
+	bob-names = "pon";
+
+	nvmem-cells = <&macaddr_bl 2>;
+	nvmem-cell-names = "mac-address";
+
+	openwrt,netdev-name = "pon0";
+};
+
 &switch {
 	status = "okay";
 };
@@ -133,112 +153,130 @@
 		spi-tx-bus-width = <1>;
 		spi-rx-bus-width = <2>;
 
-		econet,bmt;
-		econet,bbt-table-size = <250>;
-	
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
-	
+
 			partition@0 {
-				label = "bootloader";
-				reg = <0x0 0x40000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
-	
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
-	
-					macaddr_bl: macaddr@3fe48 {
-						compatible = "mac-base";
-						reg = <0x3fe48 0x6>;
-						#nvmem-cell-cells = <1>;
+			};
+
+			partition@100000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x100000 0x4f80000>;
+
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							macaddr_bl: macaddr@3fe48 {
+								compatible = "mac-base";
+								reg = <0x3fe48 0x6>;
+								#nvmem-cell-cells = <1>;
+							};
+						};
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							en7571_bob: en7571_bob@140477 {
+								reg = <0x140477 0xff>;
+							};
+
+							/* 5GHz */
+							eeprom_reservearea_4b000: eeprom@4b000 {
+								reg = <0x4b000 0x4da8>;
+							};
+
+							/* 2.4GHz */
+							eeprom_reservearea_1c0000: eeprom@1c0000 {
+								reg = <0x1c0000 0x400>;
+							};
+						};
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
 					};
 				};
 			};
-	
-			partition@40000 {
-				label = "romfile";
-				reg = <0x40000 0x40000>;
-				read-only;
-			};
-	
-			partition@80000 {
-				label = "tclinux";
-				reg = <0x80000 0x2800000>;
-				econet,enable-remap;
-			};
-	
-			/* Nested inside of tclinux */
-			partition1@80000 {
-				label = "tclinux_kernel";
-				reg = <0x80000 0x400000>;
-				econet,enable-remap;
-			};
-	
-			/* Concatenated with "unknown" to form the UBI volume */
-			rootA: partition1@480000 {
-				label = "tclinux_rootfs";
-				reg = <0x480000 0x2400000>;
-			};
-	
-			partition@2880000 {
-				label = "tclinux_slave";
-				reg = <0x2880000 0x2800000>;
-			};
-	
+
 			partition@5080000 {
 				label = "opt0";
 				reg = <0x5080000 0x800000>;
+				read-only;
 			};
-	
+
 			partition@5880000 {
 				label = "opt1";
 				reg = <0x5880000 0x800000>;
+				read-only;
 			};
-	
+
 			partition@6080000 {
 				label = "ubifs";
 				reg = <0x6080000 0x1a00000>;
+				read-only;
 			};
-	
+
 			partition@7a80000 {
 				label = "config";
 				reg = <0x7a80000 0x200000>;
+				read-only;
 			};
-	
+
 			partition@7c80000 {
 				label = "ubifs2";
 				reg = <0x7c80000 0x5a00000>;
+				read-only;
 			};
-	
-			/* Concatenated with tclinux_rootfs to form the UBI volume */
-			root1: partition@d680000 {
+
+			partition@d680000 {
 				label = "unknown";
 				reg = <0xd680000 0x740000>;
+				read-only;
 			};
-	
+
 			partition@ddc0000 {
 				label = "reservearea";
 				reg = <0xddc0000 0x240000>;
-	
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
-	
-					/* 5GHz */
-					eeprom_reservearea_4b000: eeprom@4b000 {
-						reg = <0x4b000 0x4da8>;
-					};
-	
-					/* 2.4GHz */
-					eeprom_reservearea_1c0000: eeprom@1c0000 {
-						reg = <0x1c0000 0x400>;
-					};
-				};
+				read-only;
 			};
 		};
 	};

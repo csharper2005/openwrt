@@ -1,4 +1,4 @@
-From 1c6039956a13ce44bfb8dddf12c45cedeead0494 Mon Sep 17 00:00:00 2001
+From ca3ca867342f060c0eaca926df3fd3e3cabad4b8 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Thu, 24 Sep 2026 19:09:20 -0300
 Subject: [PATCH] mips: airoha: allow 64mb for bootm and sync configs

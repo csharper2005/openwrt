@@ -1,0 +1,320 @@
+From 40ef3a3e5a0e5216661fa992ed7647ea70ec3035 Mon Sep 17 00:00:00 2001
+From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
+Date: Fri, 4 Dec 2026 17:39:55 -0300
+Subject: [PATCH] mips: airoha: add Huawei HG2821T-U
+
+Port the en751221 board description from OpenWrt and add its defconfig, FIT boot environment and migration notes. Use a 1 MiB boot partition and UBI at 0x200000..0x7a00000, keeping the OEM data ranges intact.
+
+Migration requires CRC-checked bootloader, OEM-prefix and factory backups over TFTP, verifies the UBI copies, saves both redundant environments and compares the bootloader readback. Cross-built u-boot.bin and checked migration failure propagation with mocked flash/network commands; hardware migration and cold boot remain untested.
+---
+ arch/mips/dts/Makefile                             |   1 +
+ arch/mips/dts/econet,en751221-huawei_hg2821t-u.dts | 110 +++++++++++++++++++++
+ board/airoha/en751221/MAINTAINERS                  |   8 ++
+ configs/en751221_huawei_hg2821t-u_defconfig        |  78 +++++++++++++++
+ defenvs/en751221_huawei_hg2821t-u_env              |  74 ++++++++++++++
+ 5 files changed, 271 insertions(+)
+
+diff --git a/arch/mips/dts/Makefile b/arch/mips/dts/Makefile
+--- a/arch/mips/dts/Makefile
++++ b/arch/mips/dts/Makefile
+@@ -12,6 +12,7 @@ dtb-$(CONFIG_TARGET_EN751221) += \
+ 	econet,en751221-jiuzhou_en7526gt.dtb \
+ 	econet,en751221-nokia_g140w-f.dtb \
+ 	econet,en751221-genexis_platinum-4410.dtb \
++	econet,en751221-huawei_hg2821t-u.dtb \
+ 	econet,en751221-reference.dtb \
+ 	econet,en751221-nokia_g240g-e.dtb \
+ 	econet,en751221-tplink_archer-xr500v-v1.dtb
+diff --git a/arch/mips/dts/econet,en751221-huawei_hg2821t-u.dts b/arch/mips/dts/econet,en751221-huawei_hg2821t-u.dts
+new file mode 100644
+--- /dev/null
++++ b/arch/mips/dts/econet,en751221-huawei_hg2821t-u.dts
+@@ -0,0 +1,110 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++/dts-v1/;
++
++#include "econet,en751221.dtsi"
++
++/ {
++	model = "Huawei HG2821T-U";
++	compatible = "huawei,hg2821t-u", "econet,en751221";
++
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x1c000000>;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&eth {
++	status = "okay";
++};
++
++&gdm1 {
++	status = "okay";
++};
++
++&switch0 {
++	status = "okay";
++};
++
++&spi0 {
++	status = "okay";
++
++	nand: flash@0 {
++		compatible = "spi-nand";
++		reg = <0>;
++		spi-max-frequency = <25000000>;
++		spi-tx-bus-width = <1>;
++		spi-rx-bus-width = <2>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "u-boot";
++				reg = <0x0 0x100000>;
++			};
++
++			partition@200000 {
++				label = "ubi";
++				reg = <0x200000 0x7800000>;
++			};
++
++			partition@7a00000 {
++				label = "configuration_a";
++				reg = <0x7a00000 0x200000>;
++				read-only;
++			};
++
++			partition@7c00000 {
++				label = "configuration_b";
++				reg = <0x7c00000 0xa00000>;
++				read-only;
++			};
++
++			partition@8600000 {
++				label = "userlocalct";
++				reg = <0x8600000 0x400000>;
++				read-only;
++			};
++
++			partition@8a00000 {
++				label = "userdata";
++				reg = <0x8a00000 0x600000>;
++				read-only;
++			};
++
++			partition@9000000 {
++				label = "framework1";
++				reg = <0x9000000 0x800000>;
++				read-only;
++			};
++
++			partition@9800000 {
++				label = "framework2";
++				reg = <0x9800000 0x800000>;
++				read-only;
++			};
++
++			partition@a000000 {
++				label = "apps";
++				reg = <0xa000000 0x4a00000>;
++				read-only;
++			};
++
++			partition@ea00000 {
++				label = "reservearea";
++				reg = <0xea00000 0x100000>;
++				read-only;
++			};
++		};
++	};
++};
+diff --git a/board/airoha/en751221/MAINTAINERS b/board/airoha/en751221/MAINTAINERS
+--- a/board/airoha/en751221/MAINTAINERS
++++ b/board/airoha/en751221/MAINTAINERS
+@@ -45,3 +45,11 @@ F: arch/mips/dts/econet,en751221-genexis_platinum-4410.dts
+ F: configs/en751221_genexis_platinum-4410_defconfig
+ F: defenvs/en751221_genexis_platinum-4410_env
+ F: doc/board/airoha/en751221-genexis_platinum-4410.rst
++
++HUAWEI HG2821T-U
++M: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
++S: Maintained
++F: arch/mips/dts/econet,en751221-huawei_hg2821t-u.dts
++F: configs/en751221_huawei_hg2821t-u_defconfig
++F: defenvs/en751221_huawei_hg2821t-u_env
++F: doc/board/airoha/en751221-huawei_hg2821t-u.rst
+diff --git a/configs/en751221_huawei_hg2821t-u_defconfig b/configs/en751221_huawei_hg2821t-u_defconfig
+new file mode 100644
+--- /dev/null
++++ b/configs/en751221_huawei_hg2821t-u_defconfig
+@@ -0,0 +1,78 @@
++CONFIG_MIPS=y
++CONFIG_SKIP_LOWLEVEL_INIT=y
++CONFIG_NR_DRAM_BANKS=1
++CONFIG_ENV_SIZE=0x4000
++CONFIG_DM_GPIO=y
++CONFIG_DEFAULT_DEVICE_TREE="econet,en751221-huawei_hg2821t-u"
++CONFIG_SYS_BOOTM_LEN=0x2000000
++CONFIG_SYS_LOAD_ADDR=0x82000000
++CONFIG_ARCH_ECONET=y
++CONFIG_SYS_MIPS_TIMER_FREQ=150000000
++CONFIG_MIPS_CACHE_SETUP=y
++CONFIG_MIPS_CACHE_DISABLE=y
++CONFIG_MIPS_RELOCATION_TABLE_SIZE=0xc000
++CONFIG_RESTORE_EXCEPTION_VECTOR_BASE=y
++CONFIG_MIPS_BOOT_FDT=y
++CONFIG_FIT=y
++CONFIG_FIT_VERBOSE=y
++CONFIG_BOOTDELAY=3
++CONFIG_OF_STDOUT_VIA_ALIAS=y
++CONFIG_DEFAULT_FDT_FILE="econet,en751221-huawei_hg2821t-u.dtb"
++CONFIG_SYS_PBSIZE=1049
++CONFIG_SYS_CONSOLE_IS_IN_ENV=y
++CONFIG_DISPLAY_CPUINFO=y
++# CONFIG_DISPLAY_BOARDINFO is not set
++CONFIG_HUSH_PARSER=y
++CONFIG_SYS_PROMPT="U-Boot> "
++CONFIG_SYS_MAXARGS=16
++CONFIG_CMD_BOOTZ=y
++CONFIG_CMD_BOOTMENU=y
++# CONFIG_CMD_ELF is not set
++# CONFIG_CMD_XIMG is not set
++CONFIG_CMD_BIN2MAC=y
++CONFIG_CRC32_VERIFY=y
++CONFIG_CMD_MEMINFO=y
++CONFIG_CMD_BIND=y
++CONFIG_CMD_GPIO=y
++CONFIG_CMD_MTD=y
++# CONFIG_CMD_SETEXPR is not set
++CONFIG_CMD_DHCP=y
++CONFIG_CMD_MII=y
++CONFIG_CMD_PING=y
++CONFIG_CMD_EXT4=y
++CONFIG_CMD_FAT=y
++CONFIG_CMD_FS_GENERIC=y
++CONFIG_CMD_MTDPARTS=y
++CONFIG_CMD_LOG=y
++CONFIG_CMD_UBI=y
++CONFIG_ENV_OVERWRITE=y
++CONFIG_ENV_IS_IN_UBI=y
++CONFIG_ENV_REDUNDANT=y
++CONFIG_ENV_UBI_PART="ubi"
++CONFIG_ENV_UBI_VOLUME="ubootenv"
++CONFIG_ENV_UBI_VOLUME_REDUND="ubootenv2"
++CONFIG_ENV_RELOC_GD_ENV_ADDR=y
++CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
++CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="defenvs/en751221_huawei_hg2821t-u_env"
++CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_SYS_RX_ETH_BUFFER=16
++CONFIG_BUTTON=y
++CONFIG_BUTTON_GPIO=y
++CONFIG_DMA=y
++CONFIG_LED=y
++CONFIG_LED_BOOT=y
++CONFIG_LED_BLINK=y
++CONFIG_LED_SW_BLINK=y
++CONFIG_LED_GPIO=y
++CONFIG_MTD=y
++CONFIG_DM_MTD=y
++CONFIG_MTD_SPI_NAND=y
++CONFIG_UBI_BLOCK=y
++CONFIG_PHY=y
++CONFIG_RAM=y
++CONFIG_SPI=y
++CONFIG_DM_SPI=y
++CONFIG_AIROHA_SNFI_SPI=y
++# CONFIG_UBIFS_SILENCE_MSG is not set
++CONFIG_SHA512=y
+diff --git a/defenvs/en751221_huawei_hg2821t-u_env b/defenvs/en751221_huawei_hg2821t-u_env
+new file mode 100644
+--- /dev/null
++++ b/defenvs/en751221_huawei_hg2821t-u_env
+@@ -0,0 +1,74 @@
++loadaddr=0x82000000
++ipaddr=192.168.1.1
++serverip=192.168.1.10
++
++bootconf=config-1
++bootfile=openwrt-airoha-en751221-huawei_hg2821t-u-initramfs-kernel.bin
++bootloaderfile=openwrt-airoha-en751221-huawei_hg2821t-u-tcboot.bin
++
++boot_tftp=tftpboot $loadaddr $bootfile && bootm $loadaddr#$bootconf
++
++oemfile=en751221-huawei_hg2821t-u-oem-prefix.bin
++oemsize=0x200000
++factoryfile=en751221-huawei_hg2821t-u-factory.bin
++factory_size=0x100000
++
++# Set bootloader_crc, oem_crc and factory_crc from the verified host files.
++load_uboot=\
++  mw.b 0x82000000 0xff 0x100000 && \
++  tftpboot 0x82000000 ${bootloaderfile} && \
++  itest ${filesize} -gt 0 && itest ${filesize} -le 100000 && \
++  crc32 -v 0x82000000 ${filesize} bootloader_crc
++
++load_oem=\
++  tftpboot 0x82100000 ${oemfile} && \
++  itest ${filesize} == ${oemsize} && \
++  crc32 -v 0x82100000 ${oemsize} oem_crc
++
++load_factory=\
++  tftpboot 0x82300000 ${factoryfile} && \
++  itest ${filesize} == ${factory_size} && \
++  crc32 -v 0x82300000 ${factory_size} factory_crc
++
++flash_uboot=\
++  mtd erase u-boot && \
++  mtd write u-boot 0x82000000 0 0x100000 && \
++  mtd read u-boot 0x83000000 0 0x100000 && \
++  cmp.b 0x82000000 0x83000000 0x100000
++
++upgrade_uboot=run load_uboot && run flash_uboot
++
++# Detach the environment attachment before erasing the UBI partition.
++create_ubi=\
++  ubi detach; \
++  mtd erase ubi && ubi part ubi && \
++  ubi create oem ${oemsize} static && \
++  ubi write 0x82100000 oem ${oemsize} && \
++  ubi read 0x83000000 oem ${oemsize} && \
++  cmp.b 0x82100000 0x83000000 ${oemsize} && \
++  ubi create factory ${factory_size} static && \
++  ubi write 0x82300000 factory ${factory_size} && \
++  ubi read 0x83000000 factory ${factory_size} && \
++  cmp.b 0x82300000 0x83000000 ${factory_size} && \
++  ubi create ubootenv 0x1f000 static && \
++  ubi create ubootenv2 0x1f000 static
++
++format_ubi_part=\
++  run load_uboot && run load_oem && run load_factory && \
++  run create_ubi && \
++  run init_env && run flash_uboot
++
++# Save both redundant environments before replacing the OEM bootloader.
++init_env=setenv init_env && saveenv && saveenv
++ubi_read_openwrt=ubi read $loadaddr fit
++boot_openwrt=if run ubi_read_openwrt; then bootm $loadaddr#$bootconf; fi; run boot_tftp
++boot_ubi=ubi part ubi && run boot_openwrt
++bootcmd=if env exists init_env; then run init_env; fi; run boot_ubi
++bootdelay=3
++bootmenu_default=0
++bootmenu_delay=3
++bootmenu_0=Boot OpenWrt.=run boot_ubi
++bootmenu_1=Boot recovery via TFTP.=run boot_tftp
++bootmenu_2=Migrate to UBI (requires verified OEM backup and bootloader).=run format_ubi_part
++bootmenu_3=Upgrade U-Boot.=run upgrade_uboot
++bootmenu_4=Reboot.=reset
+

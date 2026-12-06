@@ -1,4 +1,4 @@
-From 632dcf67fa77bb0cf33f42ed8125ac7791229572 Mon Sep 17 00:00:00 2001
+From 5ad1b686de7cd040c5fd9bf2ea9cc04692b6fa43 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 29 Jul 2026 14:52:32 -0300
 Subject: [PATCH] spi + ethernet

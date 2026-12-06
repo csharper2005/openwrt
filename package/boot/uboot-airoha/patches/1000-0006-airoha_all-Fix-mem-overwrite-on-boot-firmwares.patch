@@ -1,4 +1,4 @@
-From 1999a16d29d808c2828453903d3d43c7009e9f57 Mon Sep 17 00:00:00 2001
+From bb986bb467fc7ca568000bb2caa059025604e425 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 23 Jun 2026 22:06:51 -0300
 Subject: [PATCH] Fix mem overwrite on boot firmwares

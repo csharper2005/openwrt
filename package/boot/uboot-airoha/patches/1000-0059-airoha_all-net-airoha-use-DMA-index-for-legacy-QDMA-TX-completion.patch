@@ -1,4 +1,4 @@
-From fa6accc08c37815b6bf1db363f4bb4aedc354885 Mon Sep 17 00:00:00 2001
+From d74eb5950d79d6e9ff0b7d15d958567df3b4f89f Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Fri, 18 Sep 2026 21:30:30 -0300
 Subject: [PATCH] net: airoha: use DMA index for legacy QDMA TX completion

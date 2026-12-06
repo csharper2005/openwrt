@@ -1,4 +1,4 @@
-From 26a2556574977e15c96084e109283b8bbcab6cd1 Mon Sep 17 00:00:00 2001
+From 575b506f3e81d1f962f82bc6ae613f5812505825 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 8 Sep 2026 19:09:54 -0300
 Subject: [PATCH] mips: airoha: add tpl+spl build for en7528 and move

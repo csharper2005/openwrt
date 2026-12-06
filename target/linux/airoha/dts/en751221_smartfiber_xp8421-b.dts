@@ -15,6 +15,8 @@
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
 		linux,usable-memory-range = <0x00020000 0x1bfe0000>;
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 };
 
@@ -26,87 +28,109 @@
 		spi-rx-bus-width = <2>;
 		spi-tx-bus-width = <1>;
 		nand-ecc-engine = <&nand>;
-		econet,bmt;
 
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
 
 			partition@0 {
-				label = "bootloader";
-				reg = <0x0 0x40000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
+			};
 
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
+			partition@100000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x100000 0x2780000>;
 
-					macaddr_bootloader_ff48: macaddr@ff48 {
-						compatible = "mac-base";
-						reg = <0xff48 0x6>;
-						#nvmem-cell-cells = <1>;
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							macaddr_bootloader_ff48: macaddr@ff48 {
+								compatible = "mac-base";
+								reg = <0xff48 0x6>;
+								#nvmem-cell-cells = <1>;
+							};
+						};
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							eeprom_reserve_140000: eeprom@140000 {
+								/* MT7592 */
+								reg = <0x140000 0x200>;
+							};
+
+							eeprom_reserve_180040: eeprom@180040 {
+								/* MT7612E */
+								reg = <0x180040 0x600>;
+							};
+						};
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
 					};
 				};
-			};
-
-			partition@40000 {
-				label = "romfile";
-				reg = <0x40000 0x40000>;
-			};
-
-			partition@80000 {
-				label = "tclinux";
-				reg = <0x80000 0x1400000>;
-				econet,enable-remap;
-			};
-
-			partition@480000 {
-				label = "rootfs";
-				reg = <0x480000 0xf80000>;
-				linux,rootfs;
-			};
-
-			partition@1480000 {
-				label = "tclinux_alt";
-				reg = <0x1480000 0x1400000>;
 			};
 
 			partition@2880000 {
 				label = "openjdk";
 				reg = <0x2880000 0x2000000>;
+				read-only;
 			};
 
 			partition@4880000 {
 				label = "ubifs";
 				reg = <0x4880000 0x9100000>;
+				read-only;
 			};
 
 			partition@d980000 {
 				label = "unknown";
 				reg = <0xd980000 0x4c0000>;
+				read-only;
 			};
 
 			partition@de40000 {
 				label = "reservearea";
 				reg = <0xde40000 0x1c0000>;
-
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
-
-					eeprom_reserve_140000: eeprom@140000 {
-						/* MT7592 */
-						reg = <0x140000 0x200>;
-					};
-
-					eeprom_reserve_180040: eeprom@180040 {
-						/* MT7612E */
-						reg = <0x180040 0x600>;
-					};
-				};
+				read-only;
 			};
 		};
 	};

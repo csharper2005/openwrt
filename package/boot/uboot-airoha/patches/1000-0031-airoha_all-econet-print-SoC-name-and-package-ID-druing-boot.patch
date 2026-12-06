@@ -1,4 +1,4 @@
-From 2003a0b340dfa90448386b4f0d971497ee50b7dc Mon Sep 17 00:00:00 2001
+From 77047e58c204a9b32f29aa85047bb89c3c4d630a Mon Sep 17 00:00:00 2001
 From: Yuzhii0718 <yuzhii0718@outlook.com>
 Date: Fri, 28 Aug 2026 22:12:10 +0800
 Subject: [PATCH] econet: print SoC name and package ID druing boot

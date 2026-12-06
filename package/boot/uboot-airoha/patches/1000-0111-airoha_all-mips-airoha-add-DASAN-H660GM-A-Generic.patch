@@ -1,0 +1,438 @@
+From c7b98a2ec21a46ea68e00c62df3bbafbbc923edf Mon Sep 17 00:00:00 2001
+From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
+Date: Fri, 4 Dec 2026 17:39:59 -0300
+Subject: [PATCH] mips: airoha: add DASAN H660GM-A (Generic)
+
+Port the en7528 board description from OpenWrt and add its defconfig, FIT boot environment and migration notes. Use a 1 MiB boot partition and UBI at 0x100000..0x4080000, keeping the OEM data ranges intact.
+
+Migration requires CRC-checked bootloader, OEM-prefix and factory backups over TFTP, verifies the UBI copies, saves both redundant environments and compares the bootloader readback. Cross-built u-boot.bin and checked migration failure propagation with mocked flash/network commands; hardware migration and cold boot remain untested.
+---
+ arch/mips/dts/Makefile                             |   1 +
+ .../dts/econet,en7528-dasan_h660gm-a-generic.dts   | 228 +++++++++++++++++++++
+ board/airoha/en7528/MAINTAINERS                    |   8 +
+ configs/en7528_dasan_h660gm-a-generic_defconfig    |  78 +++++++
+ defenvs/en7528_dasan_h660gm-a-generic_env          |  74 +++++++
+ 5 files changed, 389 insertions(+)
+
+diff --git a/arch/mips/dts/Makefile b/arch/mips/dts/Makefile
+--- a/arch/mips/dts/Makefile
++++ b/arch/mips/dts/Makefile
+@@ -27,6 +27,7 @@ dtb-$(CONFIG_TARGET_EN751627) += \
+ dtb-$(CONFIG_TARGET_EN7528) += \
+ 	econet,en7528-generic.dtb \
+ 	econet,en7528-dasan_h660gm-a-airtel.dtb \
++	econet,en7528-dasan_h660gm-a-generic.dtb \
+ 	econet,en7528-reference.dtb \
+ 	econet,en7528-tplink-xc220-g3v.dtb
+ dtb-$(CONFIG_TARGET_EN7580) += econet,en7580-xgz030.dtb
+diff --git a/arch/mips/dts/econet,en7528-dasan_h660gm-a-generic.dts b/arch/mips/dts/econet,en7528-dasan_h660gm-a-generic.dts
+new file mode 100644
+--- /dev/null
++++ b/arch/mips/dts/econet,en7528-dasan_h660gm-a-generic.dts
+@@ -0,0 +1,228 @@
++// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++/dts-v1/;
++
++#include "econet,en7528.dtsi"
++
++/ {
++	model = "DASAN H660GM-A (Generic)";
++	compatible = "dasan,h660gm-a-generic", "econet,en7528";
++
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x10000000>;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++
++	keys {
++		compatible = "gpio-keys-polled";
++		poll-interval = <100>;
++
++		key-reset {
++			label = "reset";
++			gpios = <&pinctrl 0 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_RESTART>;
++		};
++	};
++
++	keys-polled {
++		compatible = "gpio-keys-polled";
++		poll-interval = <100>;
++
++		key-wps {
++			label = "wps";
++			gpios = <&pinctrl 30 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_WPS_BUTTON>;
++		};
++
++		key-wlan {
++			label = "wlan";
++			gpios = <&pinctrl 22 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_RFKILL>;
++		};
++		};
++
++	leds {
++		compatible = "gpio-leds";
++
++		led_power: pwr {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_POWER;
++			gpios = <&pinctrl 29 GPIO_ACTIVE_LOW>;
++		};
++
++		led_pon_green: pon-green {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_STATUS;
++			gpios = <&pinctrl 3 GPIO_ACTIVE_LOW>;
++		};
++
++		led_pon_red: pon-red {
++			color = <LED_COLOR_ID_RED>;
++			function = LED_FUNCTION_STATUS;
++			gpios = <&pinctrl 0 GPIO_ACTIVE_LOW>;
++		};
++
++		led_auth: auth {
++			color = <LED_COLOR_ID_RED>;
++			function = LED_FUNCTION_INDICATOR;
++			gpios = <&pinctrl 1 GPIO_ACTIVE_LOW>;
++		};
++
++		led_internet: internet {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_WAN;
++			gpios = <&pinctrl 4 GPIO_ACTIVE_LOW>;
++		};
++
++		led_tel: tel {
++			label = "green:tel";
++			gpios = <&pinctrl 5 GPIO_ACTIVE_LOW>;
++		};
++
++		led_wlan24: wlan2g {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_WLAN_2GHZ;
++			gpios = <&pinctrl 2 GPIO_ACTIVE_LOW>;
++		};
++
++		led_wlan5: wlan5g {
++			color = <LED_COLOR_ID_BLUE>;
++			function = LED_FUNCTION_WLAN_5GHZ;
++			gpios = <&pinctrl 4 GPIO_ACTIVE_LOW>;
++		};
++
++		led_usb: usb {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_USB;
++			gpios = <&pinctrl 8 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan1-green {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <1>;
++			gpios = <&pinctrl 31 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan1-amber {
++			color = <LED_COLOR_ID_AMBER>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <1>;
++			gpios = <&pinctrl 23 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan2-green {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <2>;
++			gpios = <&pinctrl 1 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan2-amber {
++			color = <LED_COLOR_ID_AMBER>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <2>;
++			gpios = <&pinctrl 24 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan3-green {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <3>;
++			gpios = <&pinctrl 3 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan3-amber {
++			color = <LED_COLOR_ID_AMBER>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <3>;
++			gpios = <&pinctrl 25 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan4-green {
++			color = <LED_COLOR_ID_GREEN>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <4>;
++			gpios = <&pinctrl 5 GPIO_ACTIVE_LOW>;
++		};
++
++		led-lan4-amber {
++			color = <LED_COLOR_ID_AMBER>;
++			function = LED_FUNCTION_LAN;
++			function-enumerator = <4>;
++			gpios = <&pinctrl 26 GPIO_ACTIVE_LOW>;
++		};
++		};
++
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&eth {
++	status = "okay";
++};
++
++&gdm1 {
++	status = "okay";
++};
++
++&switch {
++	status = "okay";
++};
++
++&spi0 {
++	status = "okay";
++
++	nand: flash@0 {
++		compatible = "spi-nand";
++		reg = <0>;
++		spi-max-frequency = <40000000>;
++		spi-tx-bus-width = <1>;
++		spi-rx-bus-width = <2>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "u-boot";
++				reg = <0x0 0x100000>;
++			};
++
++			partition@100000 {
++				label = "ubi";
++				reg = <0x100000 0x3f80000>;
++			};
++
++			partition@4080000 {
++				label = "romfile";
++				reg = <0x4080000 0x40000>;
++				read-only;
++			};
++
++			partition@40c0000 {
++				label = "rwfs";
++				reg = <0x40c0000 0x2000000>;
++				read-only;
++			};
++
++			partition@60c0000 {
++				label = "unknown";
++				reg = <0x60c0000 0xd00000>;
++				read-only;
++			};
++
++			partition@6dc0000 {
++				label = "reservearea";
++				reg = <0x6dc0000 0x240000>;
++				read-only;
++			};
++		};
++	};
++};
+diff --git a/board/airoha/en7528/MAINTAINERS b/board/airoha/en7528/MAINTAINERS
+--- a/board/airoha/en7528/MAINTAINERS
++++ b/board/airoha/en7528/MAINTAINERS
+@@ -31,3 +31,11 @@ F: arch/mips/dts/econet,en7528-dasan_h660gm-a-airtel.dts
+ F: configs/en7528_dasan_h660gm-a-airtel_defconfig
+ F: defenvs/en7528_dasan_h660gm-a-airtel_env
+ F: doc/board/airoha/en7528-dasan_h660gm-a-airtel.rst
++
++DASAN H660GM-A (GENERIC)
++M: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
++S: Maintained
++F: arch/mips/dts/econet,en7528-dasan_h660gm-a-generic.dts
++F: configs/en7528_dasan_h660gm-a-generic_defconfig
++F: defenvs/en7528_dasan_h660gm-a-generic_env
++F: doc/board/airoha/en7528-dasan_h660gm-a-generic.rst
+diff --git a/configs/en7528_dasan_h660gm-a-generic_defconfig b/configs/en7528_dasan_h660gm-a-generic_defconfig
+new file mode 100644
+--- /dev/null
++++ b/configs/en7528_dasan_h660gm-a-generic_defconfig
+@@ -0,0 +1,78 @@
++CONFIG_MIPS=y
++CONFIG_SKIP_LOWLEVEL_INIT=y
++CONFIG_NR_DRAM_BANKS=1
++CONFIG_ENV_SIZE=0x4000
++CONFIG_DM_GPIO=y
++CONFIG_DEFAULT_DEVICE_TREE="econet,en7528-dasan_h660gm-a-generic"
++CONFIG_SYS_BOOTM_LEN=0x2000000
++CONFIG_SYS_LOAD_ADDR=0x82000000
++CONFIG_ARCH_ECONET=y
++CONFIG_TARGET_EN7528=y
++CONFIG_SYS_MIPS_TIMER_FREQ=200000000
++CONFIG_MIPS_RELOCATION_TABLE_SIZE=0xc000
++CONFIG_RESTORE_EXCEPTION_VECTOR_BASE=y
++CONFIG_MIPS_BOOT_FDT=y
++CONFIG_FIT=y
++CONFIG_FIT_VERBOSE=y
++CONFIG_BOOTSTD=y
++# CONFIG_BOOTMETH_VBE is not set
++CONFIG_BOOTDELAY=3
++CONFIG_OF_STDOUT_VIA_ALIAS=y
++CONFIG_DEFAULT_FDT_FILE="econet,en7528-dasan_h660gm-a-generic.dtb"
++CONFIG_SYS_PBSIZE=1049
++CONFIG_SYS_CONSOLE_IS_IN_ENV=y
++CONFIG_DISPLAY_CPUINFO=y
++# CONFIG_DISPLAY_BOARDINFO is not set
++CONFIG_HUSH_PARSER=y
++CONFIG_SYS_PROMPT="U-Boot> "
++CONFIG_SYS_MAXARGS=16
++CONFIG_CMD_BOOTZ=y
++CONFIG_CMD_BOOTMENU=y
++CONFIG_CMD_BIN2MAC=y
++CONFIG_CRC32_VERIFY=y
++CONFIG_CMD_MEMINFO=y
++CONFIG_CMD_BIND=y
++CONFIG_CMD_GPIO=y
++CONFIG_CMD_MTD=y
++CONFIG_CMD_DHCP=y
++CONFIG_CMD_MII=y
++CONFIG_CMD_PING=y
++CONFIG_CMD_MTDPARTS=y
++CONFIG_CMD_LOG=y
++CONFIG_CMD_UBI=y
++CONFIG_ENV_OVERWRITE=y
++CONFIG_ENV_IS_IN_UBI=y
++CONFIG_ENV_REDUNDANT=y
++CONFIG_ENV_UBI_PART="ubi"
++CONFIG_ENV_UBI_VOLUME="ubootenv"
++CONFIG_ENV_UBI_VOLUME_REDUND="ubootenv2"
++CONFIG_ENV_RELOC_GD_ENV_ADDR=y
++CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
++CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="defenvs/en7528_dasan_h660gm-a-generic_env"
++CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_SYS_RX_ETH_BUFFER=16
++CONFIG_BUTTON=y
++CONFIG_BUTTON_GPIO=y
++CONFIG_DMA=y
++CONFIG_LED=y
++CONFIG_LED_BOOT=y
++CONFIG_LED_BLINK=y
++CONFIG_LED_SW_BLINK=y
++CONFIG_LED_GPIO=y
++CONFIG_MTD=y
++CONFIG_DM_MTD=y
++CONFIG_MTD_SPI_NAND=y
++CONFIG_DM_SPI_FLASH=y
++CONFIG_SPI_FLASH_EON=y
++CONFIG_SPI_FLASH_WINBOND=y
++CONFIG_SPI_FLASH_XMC=y
++CONFIG_SPI_FLASH_MTD=y
++CONFIG_PHY=y
++CONFIG_SYS_NS16550=y
++CONFIG_SYS_NS16550_MEM32=y
++CONFIG_SPI=y
++CONFIG_DM_SPI=y
++CONFIG_AIROHA_SNFI_SPI=y
++CONFIG_LZMA=y
++CONFIG_HEXDUMP=y
+diff --git a/defenvs/en7528_dasan_h660gm-a-generic_env b/defenvs/en7528_dasan_h660gm-a-generic_env
+new file mode 100644
+--- /dev/null
++++ b/defenvs/en7528_dasan_h660gm-a-generic_env
+@@ -0,0 +1,74 @@
++loadaddr=0x82000000
++ipaddr=192.168.1.1
++serverip=192.168.1.10
++
++bootconf=config-1
++bootfile=openwrt-airoha-en7528-dasan_h660gm-a-generic-initramfs-kernel.bin
++bootloaderfile=openwrt-airoha-en7528-dasan_h660gm-a-generic-tcboot.bin
++
++boot_tftp=tftpboot $loadaddr $bootfile && bootm $loadaddr#$bootconf
++
++oemfile=en7528-dasan_h660gm-a-generic-oem-prefix.bin
++oemsize=0x80000
++factoryfile=en7528-dasan_h660gm-a-generic-factory.bin
++factory_size=0x240000
++
++# Set bootloader_crc, oem_crc and factory_crc from the verified host files.
++load_uboot=\
++  mw.b 0x82000000 0xff 0x100000 && \
++  tftpboot 0x82000000 ${bootloaderfile} && \
++  itest ${filesize} -gt 0 && itest ${filesize} -le 100000 && \
++  crc32 -v 0x82000000 ${filesize} bootloader_crc
++
++load_oem=\
++  tftpboot 0x82100000 ${oemfile} && \
++  itest ${filesize} == ${oemsize} && \
++  crc32 -v 0x82100000 ${oemsize} oem_crc
++
++load_factory=\
++  tftpboot 0x82300000 ${factoryfile} && \
++  itest ${filesize} == ${factory_size} && \
++  crc32 -v 0x82300000 ${factory_size} factory_crc
++
++flash_uboot=\
++  mtd erase u-boot && \
++  mtd write u-boot 0x82000000 0 0x100000 && \
++  mtd read u-boot 0x83000000 0 0x100000 && \
++  cmp.b 0x82000000 0x83000000 0x100000
++
++upgrade_uboot=run load_uboot && run flash_uboot
++
++# Detach the environment attachment before erasing the UBI partition.
++create_ubi=\
++  ubi detach; \
++  mtd erase ubi && ubi part ubi && \
++  ubi create oem ${oemsize} static && \
++  ubi write 0x82100000 oem ${oemsize} && \
++  ubi read 0x83000000 oem ${oemsize} && \
++  cmp.b 0x82100000 0x83000000 ${oemsize} && \
++  ubi create factory ${factory_size} static && \
++  ubi write 0x82300000 factory ${factory_size} && \
++  ubi read 0x83000000 factory ${factory_size} && \
++  cmp.b 0x82300000 0x83000000 ${factory_size} && \
++  ubi create ubootenv 0x1f000 static && \
++  ubi create ubootenv2 0x1f000 static
++
++format_ubi_part=\
++  run load_uboot && run load_oem && run load_factory && \
++  bin2mac ethaddr 0x8214000a 6 && run create_ubi && \
++  run init_env && run flash_uboot
++
++# Save both redundant environments before replacing the OEM bootloader.
++init_env=setenv init_env && saveenv && saveenv
++ubi_read_openwrt=ubi read $loadaddr fit
++boot_openwrt=if run ubi_read_openwrt; then bootm $loadaddr#$bootconf; fi; run boot_tftp
++boot_ubi=ubi part ubi && run boot_openwrt
++bootcmd=if env exists init_env; then run init_env; fi; run boot_ubi
++bootdelay=3
++bootmenu_default=0
++bootmenu_delay=3
++bootmenu_0=Boot OpenWrt.=run boot_ubi
++bootmenu_1=Boot recovery via TFTP.=run boot_tftp
++bootmenu_2=Migrate to UBI (requires verified OEM backup and bootloader).=run format_ubi_part
++bootmenu_3=Upgrade U-Boot.=run upgrade_uboot
++bootmenu_4=Reboot.=reset
+

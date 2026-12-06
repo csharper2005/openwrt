@@ -1,4 +1,4 @@
-From a6e0455bd35bd72fec4580d51dde1c8121dc08ec Mon Sep 17 00:00:00 2001
+From feb03b30267eceedf18701dbab52204946acc3e2 Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Fri, 2 Oct 2026 00:49:07 -0300
 Subject: [PATCH] spi: airoha: sync SNFI MMIO access with Linux

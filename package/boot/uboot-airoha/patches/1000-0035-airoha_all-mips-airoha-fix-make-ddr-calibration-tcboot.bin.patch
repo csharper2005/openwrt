@@ -1,4 +1,4 @@
-From a666cdf6f3fd7177a87156a070dc5063f839d024 Mon Sep 17 00:00:00 2001
+From b05d760a76d0743f0671f5620340b200dfec5e26 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 8 Sep 2026 18:24:21 -0300
 Subject: [PATCH] mips: airoha: fix make ddr calibration tcboot.bin

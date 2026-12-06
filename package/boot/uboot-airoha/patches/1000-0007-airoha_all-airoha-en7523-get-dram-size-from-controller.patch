@@ -1,4 +1,4 @@
-From 5809122e7c924fa3ea2f654c3a63fcbb01b082e6 Mon Sep 17 00:00:00 2001
+From 16f53108393ba2455eac461f10907944f9e5531a Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Sat, 27 Jun 2026 19:40:07 -0300
 Subject: [PATCH] airoha: en7523: get dram size from controller

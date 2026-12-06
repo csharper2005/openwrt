@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/image.mk
 
-DEVICE_VARS += TRX_MODEL TRX_LOADADDR TCBOOT_LOADADDR TCBOOT_ENTRYADDR
+DEVICE_VARS += TCBOOT_LOADADDR TCBOOT_ENTRYADDR
 
 loadaddr-$(CONFIG_TARGET_airoha_an7581) := 0x80200000
 loadaddr-$(CONFIG_TARGET_airoha_an7583) := 0x80200000
@@ -24,37 +24,6 @@ define Device/Default
     pad-rootfs | append-metadata
 endef
 
-# tclinux-trx is the image format used by the EN751221 vendor bootloader.
-define Build/tclinux-trx
-	./tclinux-trx.sh --kernel $@ --rootfs $(IMAGE_ROOTFS) \
-		--version $(VERSION_DIST)-$(REVISION) --endian $(TRX_ENDIAN) \
-		$(if $(TRX_MODEL),--model $(TRX_MODEL)) \
-		$(if $(TRX_LOADADDR),--loadaddr $(TRX_LOADADDR)) > $@.new
-	mv $@.new $@
-endef
-
-# Build a TRX containing only the kernel for devices whose rootfs lives in UBI.
-define Build/kernel-trx
-	./tclinux-trx.sh --kernel $@ \
-		--version $(VERSION_DIST)-$(REVISION) --endian $(TRX_ENDIAN) \
-		$(if $(TRX_MODEL),--model $(TRX_MODEL)) \
-		$(if $(TRX_LOADADDR),--loadaddr $(TRX_LOADADDR)) > $@.new
-	mv $@.new $@
-endef
-
-# Free-bootbase variants decompress at 0x80002000. Add a jump to the normal
-# EN751221 kernel load address before compressing the image.
-define Build/tclinux-free-bootbase-jump
-	@[ "$(KERNEL_LOADADDR)" = 0x80020000 ] || { \
-		$(call ERROR_MESSAGE,WARNING: KERNEL_LOADADDR changed); \
-		rm -f $@; \
-	}
-	printf '$(if $(CONFIG_BIG_ENDIAN),\010\000\200\000,\000\200\000\010)' > $@.new
-	dd if=/dev/zero bs=122876 count=1 >> $@.new
-	cat $@ >> $@.new
-	mv $@.new $@
-endef
-
 define Device/FitImage
   KERNEL_NAME := Image
   KERNEL = kernel-bin | gzip | \
@@ -71,12 +40,9 @@ define Device/FitImageLzma
 endef
 
 define Device/FitVmlinux
+	$(Device/FitImage)
 	KERNEL_NAME := vmlinux
   KERNEL_LOADADDR := 0x82000000
-  KERNEL = kernel-bin | \
-    fit none $$(KDIR)/image-$$(DEVICE_DTS).dtb
-  KERNEL_INITRAMFS = kernel-bin | \
-    fit none $$(KDIR)/image-$$(DEVICE_DTS).dtb
 endef
 
 define Device/RouterBoot
@@ -123,66 +89,52 @@ define Device/EconetBootUboot
   ARTIFACT/tcboot.bin := econet-tcboot | pad-to 1024k | check-size 1024k
 endef
 
+# Default image config for U-Boot with UBI part
+define Device/UBootUBI
+  UBINIZE_OPTS := -E 5
+  BLOCKSIZE := 128k
+  PAGESIZE := 2048
+  UBOOTENV_IN_UBI := 1
+  KERNEL_IN_UBI := 1
+  KERNEL := kernel-bin | gzip
+  KERNEL_INITRAMFS = kernel-bin | gzip | \
+    fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb with-initrd | pad-to 128k
+  IMAGES := sysupgrade.bin
+  IMAGE/sysupgrade.bin = append-kernel | \
+    fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb external-static-with-rootfs | \
+    append-metadata
+  DEVICE_PACKAGES += fitblk
+endef
+
+define Device/EconetUbi
+  $(Device/FitVmlinux)
+  $(Device/EconetBootUboot)
+  $(Device/UBootUBI)
+endef
+
+define Device/EconetFirmware
+  $(Device/FitVmlinux)
+  $(Device/EconetBootUboot)
+  KERNEL := kernel-bin | gzip
+  IMAGE/sysupgrade.bin := append-kernel | \
+    fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb external-static-with-rootfs | \
+    append-metadata | check-size
+endef
+
 # Make image with new u-boot part version and ubi partion support
 define Device/Uboot-FitImage
   $(Device/FitImage)
   $(Device/FipBootUboot)
-  UBINIZE_OPTS := -E 5
-  BLOCKSIZE := 128k
-  PAGESIZE := 2048
-  UBOOTENV_IN_UBI := 1
-  KERNEL_IN_UBI := 1
-  KERNEL := kernel-bin | gzip
-  KERNEL_INITRAMFS := kernel-bin | gzip | \
-    fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb with-initrd | pad-to 128k
-  IMAGES := sysupgrade.bin
-  IMAGE/sysupgrade.bin := append-kernel | \
-    fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb external-static-with-rootfs | \
-    append-metadata
-  DEVICE_PACKAGES += fitblk
+  $(Device/UBootUBI)
 endef
 
-define Device/ubi_firmware_chainload
-  $(Device/FitImage)
-  UBINIZE_OPTS := -E 5
-  BLOCKSIZE := 128k
-  PAGESIZE := 2048
-  UBOOTENV_IN_UBI := 1
-  KERNEL_IN_UBI := 1
-  KERNEL := kernel-bin | gzip
-  KERNEL_INITRAMFS := kernel-bin | lzma | \
-    fit lzma $$(KDIR)/image-$$(DEVICE_DTS).dtb with-initrd | pad-to 128k
-  IMAGES := sysupgrade.bin
-  IMAGE/sysupgrade.bin := append-kernel | \
-    fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb external-static-with-rootfs | \
-    append-metadata
-  DEVICE_PACKAGES += fitblk
-endef
-
-define Device/tcboot_trx
-  BLOCKSIZE := 128k
-  PAGESIZE := 2048
-  # decompression buffer limit, the size of LZMA-compressed data is read from
-  # the trx header
-  KERNEL_SIZE := 7480k
-  KERNEL_NAME := vmlinuz.bin
-  KERNEL_LOADADDR := 0x80020000
-  KERNEL := kernel-bin | append-dtb
-  UBINIZE_OPTS := -E 5
-endef
-
-# Kernel in a raw TRX partition, root squashfs in UBI. FACTORY_SIZE must be the
-# size of the partition the .trx is written into; that write is linear, so an
-# oversized image overruns it into the next partition.
-define Device/tclinux-ubi
-  $(Device/tcboot_trx)
-  KERNEL_SIZE := 4096k
-  KERNEL := kernel-bin | append-dtb | lzma | kernel-trx
-  KERNEL_INITRAMFS := kernel-bin | append-dtb
-  IMAGES := tclinux.trx sysupgrade.bin
-  IMAGE/tclinux.trx := append-kernel | pad-to $$$$(KERNEL_SIZE) | append-ubi | \
-    check-size $$$$(FACTORY_SIZE)
-  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
+define Device/EconetRecovery
+  $(Device/FitVmlinux)
+  DEVICE_IMG_PREFIX := $$(IMG_PREFIX)-generic
+  IMAGES :=
+  FILESYSTEMS :=
+  ARTIFACTS := uboot.bin
+  ARTIFACT/uboot.bin := staging-copy-file reference-u-boot.bin
 endef
 
 define Build/staging-copy-file

@@ -1,4 +1,4 @@
-From 7be29af2343afb4e813ca1191d17a54dd85900e3 Mon Sep 17 00:00:00 2001
+From 919c59b06edb4fd4e470830b0a82891216ee7603 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 8 Sep 2026 12:36:16 -0300
 Subject: [PATCH] airoha: mips: update ddr builder

@@ -1,4 +1,4 @@
-From 0c32b7d8d10623d128995b06d3e03eb48775f5c7 Mon Sep 17 00:00:00 2001
+From 683fcc91245121a80624d8ecd7ab43a245c75848 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 16 Sep 2026 19:38:52 -0300
 Subject: [PATCH] airoha: update config and add script migration

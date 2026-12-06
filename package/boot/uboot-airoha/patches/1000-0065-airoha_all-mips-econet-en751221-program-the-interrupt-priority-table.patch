@@ -1,4 +1,4 @@
-From 141f898ee5131baf33cd1ff1cd28a708a0346b09 Mon Sep 17 00:00:00 2001
+From 43df0fc907f6c480d669afbe313216b65dddb62f Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Sat, 19 Sep 2026 01:31:13 -0300
 Subject: [PATCH] mips: econet: en751221: program the interrupt priority table

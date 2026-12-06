@@ -1,4 +1,4 @@
-From fdfee194326b8fc6e562328fbb43310e07ef356c Mon Sep 17 00:00:00 2001
+From 6a5e1b5117d64232b54f23b757214de8f5bea253 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Thu, 1 Oct 2026 22:00:34 -0300
 Subject: [PATCH] en7580: limt highmem for 448mb

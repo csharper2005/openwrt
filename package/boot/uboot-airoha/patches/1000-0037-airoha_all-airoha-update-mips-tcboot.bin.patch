@@ -1,4 +1,4 @@
-From 7015031a6106799d9c384e610771c29e81a839b0 Mon Sep 17 00:00:00 2001
+From baa0d659acbb86183c9f308ae3240d6035fe7ea0 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 9 Sep 2026 11:16:37 -0300
 Subject: [PATCH] airoha: update mips tcboot.bin

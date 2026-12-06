@@ -1,4 +1,4 @@
-From 08d02de2dba680b1139e172653f9cbc165807271 Mon Sep 17 00:00:00 2001
+From ec95e64b5b0515a326e50f1511f79b941cad5041 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 20 Oct 2026 17:23:49 -0300
 Subject: [PATCH] airoha: en7580 add reset and clock headers files

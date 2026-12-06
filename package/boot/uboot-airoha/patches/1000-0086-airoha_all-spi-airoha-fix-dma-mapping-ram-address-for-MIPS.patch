@@ -1,4 +1,4 @@
-From 495ecd9f9a9dcd7a81800cb326b2aad3e77dd3e5 Mon Sep 17 00:00:00 2001
+From 17b1f62ffad6e3ecf3c0fd93fbd584c2c38fecfe Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 18 Nov 2026 23:43:00 -0300
 Subject: [PATCH] spi: airoha: fix dma mapping ram address for MIPS

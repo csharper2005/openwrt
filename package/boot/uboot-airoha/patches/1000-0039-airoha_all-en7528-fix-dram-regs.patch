@@ -1,4 +1,4 @@
-From 4e08b91f4652ed39571a0419de2e3a5a73c72049 Mon Sep 17 00:00:00 2001
+From 39e44bdcc2e38991b69448fb0624adcf39341e0c Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 9 Sep 2026 14:23:04 -0300
 Subject: [PATCH] en7528: fix dram regs

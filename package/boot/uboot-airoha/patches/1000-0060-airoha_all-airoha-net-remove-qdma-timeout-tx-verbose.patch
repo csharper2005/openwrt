@@ -1,4 +1,4 @@
-From cd4a77fab3cad329fd313e0f5425c411b8f7398d Mon Sep 17 00:00:00 2001
+From 03e2626a25edd0fc7f83f9e441a5cf628754925e Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Fri, 18 Sep 2026 21:30:30 -0300
 Subject: [PATCH] airoha: net: remove qdma timeout tx verbose

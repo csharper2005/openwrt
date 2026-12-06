@@ -1,4 +1,4 @@
-From 06cbda43b409dbe4d8e2f341a98ec197f6616822 Mon Sep 17 00:00:00 2001
+From ae98fdeb4da45e42c03bfefb93a99e02056a10c4 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Thu, 27 Aug 2026 21:01:46 -0300
 Subject: [PATCH] airoha: fix u-boot build

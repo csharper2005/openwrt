@@ -15,6 +15,8 @@
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
 		linux,usable-memory-range = <0x00020000 0x07fe0000>;
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 };
 
@@ -26,79 +28,97 @@
 		spi-rx-bus-width = <2>;
 		spi-tx-bus-width = <1>;
 		nand-ecc-engine = <&nand>;
-		econet,bmt;
 
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
 
 			partition@0 {
-				label = "bootloader";
-				reg = <0x0 0x80000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
 			};
 
-			partition@80000 {
-				label = "misc";
-				reg = <0x80000 0x140000>;
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
+			partition@1c0000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x1c0000 0x3c80000>;
 
-					eeprom_misc_80000: eeprom@80000 {
-						/* MT7592 */
-						reg = <0x80000 0x200>;
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
 					};
 
-					eeprom_misc_a0000: eeprom@a0000 {
-						/* MT7613BE */
-						reg = <0xa0000 0x600>;
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
 					};
 
-					macaddr_misc_8f100: macaddr@8f100 {
-						compatible = "mac-base";
-						reg = <0x4f100 0x6>;
-						#nvmem-cell-cells = <1>;
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							eeprom_misc_80000: eeprom@100000 {
+								/* MT7592 */
+								reg = <0x100000 0x200>;
+							};
+
+							eeprom_misc_a0000: eeprom@120000 {
+								/* MT7613BE */
+								reg = <0x120000 0x600>;
+							};
+
+							macaddr_misc_8f100: macaddr@cf100 {
+								compatible = "mac-base";
+								reg = <0xcf100 0x6>;
+								#nvmem-cell-cells = <1>;
+							};
+						};
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
 					};
 				};
-			};
-
-			partition@1c0000 {
-				label = "tclinux";
-				reg = <0x1c0000 0x1e40000>;
-				econet,enable-remap;
-			};
-
-			partition@5c0000 {
-				label = "rootfs";
-				reg = <0x5c0000 0x1a40000>;
-				linux,rootfs;
-			};
-
-			partition@2000000 {
-				label = "firmware_factory";
-				reg = <0x2000000 0x1e40000>;
 			};
 
 			partition@3e40000 {
 				label = "unused";
 				reg = <0x3e40000 0x1a0000>;
+				read-only;
 			};
 
 			partition@3fe0000 {
 				label = "reserve";
 				reg = <0x3fe0000 0x20000>;
+				read-only;
 			};
 
 			partition@4000000 {
 				label = "openwrt_ubi";
-				/* From the factory this is unallocated space, so it's ours for the taking.
-				 * We have up to 0x35e0000 of space, but we reserve 10 eraseblocks (1.25MB)
-				 * in case the BMT steals them from us.
-				 */
 				reg = <0x4000000 0x34a0000>;
+				read-only;
 			};
 		};
 	};

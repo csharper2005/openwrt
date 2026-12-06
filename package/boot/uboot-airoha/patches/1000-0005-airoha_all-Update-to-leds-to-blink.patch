@@ -1,4 +1,4 @@
-From c5154d538112f59fc59994c2749c14a02d97a446 Mon Sep 17 00:00:00 2001
+From 2d62f633336940415b19955ae88e6b3697ff67b8 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Tue, 23 Jun 2026 16:13:07 -0300
 Subject: [PATCH] Update to leds to blink

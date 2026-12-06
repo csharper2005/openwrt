@@ -1,0 +1,203 @@
+From 669e5ac75aa6cb812eb915df3ece9ed17da583c6 Mon Sep 17 00:00:00 2001
+From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
+Date: Fri, 4 Dec 2026 17:39:52 -0300
+Subject: [PATCH] mips: airoha: add EN751221 generic recovery target
+
+Add a DTS, defconfig and TFTP FIT environment for the generic OpenWrt profile. Keep all NAND partitions read-only and the environment in RAM because no board-specific factory layout is known.
+
+Cross-built u-boot.bin with the appropriate MIPS byte order. No hardware boot test was performed.
+---
+ arch/mips/dts/Makefile                    |  1 +
+ arch/mips/dts/econet,en751221-generic.dts | 64 ++++++++++++++++++++++++++++
+ board/airoha/en751221/MAINTAINERS         |  7 ++++
+ configs/en751221_generic_defconfig        | 69 +++++++++++++++++++++++++++++++
+ defenvs/en751221_generic_env              | 13 ++++++
+ 5 files changed, 154 insertions(+)
+
+diff --git a/arch/mips/dts/Makefile b/arch/mips/dts/Makefile
+--- a/arch/mips/dts/Makefile
++++ b/arch/mips/dts/Makefile
+@@ -8,6 +8,7 @@ dtb-$(CONFIG_TARGET_PIC32MZDASK) += pic32mzda_sk.dtb
+ dtb-$(CONFIG_TARGET_XILFPGA) += nexys4ddr.dtb
+ dtb-$(CONFIG_TARGET_EN751221) += \
+ 	econet,en751221-chinamobile_gs3101.dtb \
++	econet,en751221-generic.dtb \
+ 	econet,en751221-reference.dtb \
+ 	econet,en751221-nokia_g240g-e.dtb \
+ 	econet,en751221-tplink_archer-xr500v-v1.dtb
+diff --git a/arch/mips/dts/econet,en751221-generic.dts b/arch/mips/dts/econet,en751221-generic.dts
+new file mode 100644
+--- /dev/null
++++ b/arch/mips/dts/econet,en751221-generic.dts
+@@ -0,0 +1,64 @@
++// SPDX-License-Identifier: GPL-2.0
++/dts-v1/;
++
++#include "econet,en751221.dtsi"
++
++/ {
++	model = "Generic EN751221";
++	compatible = "econet,en751221";
++
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x10000000>;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&eth {
++	status = "okay";
++};
++
++&gdm1 {
++	status = "okay";
++};
++
++&switch0 {
++	status = "okay";
++};
++
++&spi0 {
++	status = "okay";
++
++	nand: flash@0 {
++		compatible = "spi-nand";
++		reg = <0>;
++		spi-max-frequency = <25000000>;
++		spi-tx-bus-width = <1>;
++		spi-rx-bus-width = <2>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "bootloader";
++				reg = <0x0 0x400000>;
++				read-only;
++			};
++
++			partition@400000 {
++				label = "rest_of_flash";
++				reg = <0x400000 0x0>;
++				read-only;
++			};
++		};
++	};
++};
+diff --git a/board/airoha/en751221/MAINTAINERS b/board/airoha/en751221/MAINTAINERS
+--- a/board/airoha/en751221/MAINTAINERS
++++ b/board/airoha/en751221/MAINTAINERS
+@@ -14,3 +14,10 @@ F: arch/mips/dts/econet,en751221-chinamobile_gs3101.dts
+ F: configs/en751221_chinamobile_gs3101_defconfig
+ F: defenvs/en751221_chinamobile_gs3101_env
+ F: doc/board/airoha/en751221-chinamobile_gs3101.rst
++
++GENERIC EN751221
++M: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
++S: Maintained
++F: arch/mips/dts/econet,en751221-generic.dts
++F: configs/en751221_generic_defconfig
++F: defenvs/en751221_generic_env
+diff --git a/configs/en751221_generic_defconfig b/configs/en751221_generic_defconfig
+new file mode 100644
+--- /dev/null
++++ b/configs/en751221_generic_defconfig
+@@ -0,0 +1,69 @@
++CONFIG_MIPS=y
++CONFIG_SKIP_LOWLEVEL_INIT=y
++CONFIG_NR_DRAM_BANKS=1
++CONFIG_ENV_SIZE=0x4000
++CONFIG_DM_GPIO=y
++CONFIG_DEFAULT_DEVICE_TREE="econet,en751221-generic"
++CONFIG_SYS_BOOTM_LEN=0x2000000
++CONFIG_SYS_LOAD_ADDR=0x82000000
++CONFIG_ARCH_ECONET=y
++CONFIG_SYS_MIPS_TIMER_FREQ=150000000
++CONFIG_MIPS_CACHE_SETUP=y
++CONFIG_MIPS_CACHE_DISABLE=y
++CONFIG_MIPS_RELOCATION_TABLE_SIZE=0xc000
++CONFIG_RESTORE_EXCEPTION_VECTOR_BASE=y
++CONFIG_MIPS_BOOT_FDT=y
++CONFIG_FIT=y
++CONFIG_FIT_VERBOSE=y
++CONFIG_BOOTDELAY=3
++CONFIG_OF_STDOUT_VIA_ALIAS=y
++CONFIG_DEFAULT_FDT_FILE="econet,en751221-generic.dtb"
++CONFIG_SYS_PBSIZE=1049
++CONFIG_SYS_CONSOLE_IS_IN_ENV=y
++CONFIG_DISPLAY_CPUINFO=y
++# CONFIG_DISPLAY_BOARDINFO is not set
++CONFIG_HUSH_PARSER=y
++CONFIG_SYS_PROMPT="U-Boot> "
++CONFIG_SYS_MAXARGS=16
++CONFIG_CMD_BOOTZ=y
++CONFIG_CMD_BOOTMENU=y
++# CONFIG_CMD_ELF is not set
++# CONFIG_CMD_XIMG is not set
++CONFIG_CMD_BIN2MAC=y
++CONFIG_CMD_MEMINFO=y
++CONFIG_CMD_BIND=y
++CONFIG_CMD_GPIO=y
++CONFIG_CMD_MTD=y
++# CONFIG_CMD_SETEXPR is not set
++CONFIG_CMD_DHCP=y
++CONFIG_CMD_MII=y
++CONFIG_CMD_PING=y
++CONFIG_CMD_EXT4=y
++CONFIG_CMD_FAT=y
++CONFIG_CMD_FS_GENERIC=y
++CONFIG_CMD_MTDPARTS=y
++CONFIG_CMD_LOG=y
++CONFIG_ENV_OVERWRITE=y
++CONFIG_ENV_RELOC_GD_ENV_ADDR=y
++CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
++CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="defenvs/en751221_generic_env"
++CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_SYS_RX_ETH_BUFFER=16
++CONFIG_BUTTON=y
++CONFIG_BUTTON_GPIO=y
++CONFIG_DMA=y
++CONFIG_LED=y
++CONFIG_LED_BOOT=y
++CONFIG_LED_BLINK=y
++CONFIG_LED_SW_BLINK=y
++CONFIG_LED_GPIO=y
++CONFIG_MTD=y
++CONFIG_DM_MTD=y
++CONFIG_MTD_SPI_NAND=y
++CONFIG_PHY=y
++CONFIG_RAM=y
++CONFIG_SPI=y
++CONFIG_DM_SPI=y
++CONFIG_AIROHA_SNFI_SPI=y
++CONFIG_SHA512=y
+diff --git a/defenvs/en751221_generic_env b/defenvs/en751221_generic_env
+new file mode 100644
+--- /dev/null
++++ b/defenvs/en751221_generic_env
+@@ -0,0 +1,13 @@
++loadaddr=0x82000000
++ipaddr=192.168.1.1
++serverip=192.168.1.10
++
++bootconf=config-1
++bootfile=openwrt-airoha-en751221-generic-initramfs-kernel.bin
++bootloaderfile=openwrt-airoha-en751221-generic-tcboot.bin
++
++boot_tftp=tftpboot $loadaddr $bootfile && bootm $loadaddr#$bootconf
++
++# Unknown board/flash layout: use a board-specific target for installation.
++bootcmd=run boot_tftp
++bootdelay=3
+

@@ -14,7 +14,8 @@
 
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
-		bootargs = "ubi.mtd=rootfs_a";
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 };
 
@@ -26,47 +27,57 @@
 		spi-rx-bus-width = <2>;
 		spi-tx-bus-width = <1>;
 		nand-ecc-engine = <&nand>;
-		econet,bmt;
 
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
 
 			partition@0 {
-				label = "bootloader";
-				reg = <0x0 0x20000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
 			};
 
-			partition@20000 {
-				label = "flag";
-				reg = <0x20000 0x1e0000>;
-				econet,enable-remap;
-			};
-
 			partition@200000 {
-				label = "kernel_a";
-				reg = <0x200000 0x400000>;
-				econet,enable-remap;
-			};
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x200000 0x7800000>;
 
-			partition@600000 {
-				label = "rootfs_a";
-				reg = <0x600000 0x3800000>;
-				econet,boot-flag-value = <0>;
-			};
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
 
-			partition@3e00000 {
-				label = "kernel_b";
-				reg = <0x3e00000 0x400000>;
-				econet,enable-remap;
-			};
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
 
-			partition@4200000 {
-				label = "rootfs_b";
-				reg = <0x4200000 0x3800000>;
-				econet,boot-flag-value = <1>;
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
+					};
+				};
 			};
 
 			partition@7a00000 {
@@ -78,43 +89,43 @@
 			partition@7c00000 {
 				label = "configuration_b";
 				reg = <0x7c00000 0xa00000>;
-				econet,enable-remap;
+				read-only;
 			};
 
 			partition@8600000 {
 				label = "userlocalct";
 				reg = <0x8600000 0x400000>;
-				econet,enable-remap;
+				read-only;
 			};
 
 			partition@8a00000 {
 				label = "userdata";
 				reg = <0x8a00000 0x600000>;
-				econet,enable-remap;
+				read-only;
 			};
 
 			partition@9000000 {
 				label = "framework1";
 				reg = <0x9000000 0x800000>;
-				econet,enable-remap;
+				read-only;
 			};
 
 			partition@9800000 {
 				label = "framework2";
 				reg = <0x9800000 0x800000>;
-				econet,enable-remap;
+				read-only;
 			};
 
-			/* UBI */
 			partition@a000000 {
 				label = "apps";
 				reg = <0xa000000 0x4a00000>;
+				read-only;
 			};
 
 			partition@ea00000 {
 				label = "reservearea";
 				reg = <0xea00000 0x100000>;
-				econet,enable-remap;
+				read-only;
 			};
 		};
 	};

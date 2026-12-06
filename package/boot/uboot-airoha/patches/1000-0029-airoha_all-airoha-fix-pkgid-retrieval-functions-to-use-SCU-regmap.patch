@@ -1,4 +1,4 @@
-From c31aaa0ecc839d77af2f53da126f02ccec9406a0 Mon Sep 17 00:00:00 2001
+From 46e622b36f1eb9c03d716c71808790a437b9a752 Mon Sep 17 00:00:00 2001
 From: Yuzhii0718 <yuzhii0718@outlook.com>
 Date: Fri, 28 Aug 2026 22:33:04 +0800
 Subject: [PATCH] airoha: fix pkgid retrieval functions to use SCU regmap

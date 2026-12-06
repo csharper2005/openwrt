@@ -1,4 +1,4 @@
-From 66248f240df017147eddc57dcf51f089ed7ed1fa Mon Sep 17 00:00:00 2001
+From 20edb51455b507bfc695ae5919fcdb120ec99c3c Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Sun, 23 Aug 2026 14:58:11 -0300
 Subject: [PATCH] arch/mips: Add support for Airoha EN7528 and TP-Link

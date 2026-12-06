@@ -1,4 +1,4 @@
-From 2db0e4d0d5d0f447b18b80ee1fbbc652fefa9b73 Mon Sep 17 00:00:00 2001
+From a6e0af4ef9ede4b202906e1a81d4176ea7700ac2 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 8 Jul 2026 12:28:23 -0300
 Subject: [PATCH] airoha: spi: sync with old vendor sdk

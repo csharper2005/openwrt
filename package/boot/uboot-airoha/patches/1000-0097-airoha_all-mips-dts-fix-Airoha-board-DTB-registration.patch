@@ -1,0 +1,30 @@
+From 341ff904d478a3ada16ed069db0a5f7a40d702a8 Mon Sep 17 00:00:00 2001
+From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
+Date: Fri, 4 Dec 2026 17:39:49 -0300
+Subject: [PATCH] mips: dts: fix Airoha board DTB registration
+
+Register the Nokia G-240G-E as an EN751221 DTB, rather than an EN7528 DTS input. Include the existing Zyxel VMG8623-T50B in the EN751627 DTB list.
+---
+ arch/mips/dts/Makefile | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/arch/mips/dts/Makefile b/arch/mips/dts/Makefile
+--- a/arch/mips/dts/Makefile
++++ b/arch/mips/dts/Makefile
+@@ -8,11 +8,13 @@ dtb-$(CONFIG_TARGET_PIC32MZDASK) += pic32mzda_sk.dtb
+ dtb-$(CONFIG_TARGET_XILFPGA) += nexys4ddr.dtb
+ dtb-$(CONFIG_TARGET_EN751221) += \
+ 	econet,en751221-reference.dtb \
++	econet,en751221-nokia_g240g-e.dtb \
+ 	econet,en751221-tplink_archer-xr500v-v1.dtb
+-dtb-$(CONFIG_TARGET_EN751627) += econet,en751627-reference.dtb
++dtb-$(CONFIG_TARGET_EN751627) += \
++	econet,en751627-reference.dtb \
++	econet,en751627-zyxel_vmg8623-t50b.dtb
+ dtb-$(CONFIG_TARGET_EN7528) += \
+ 	econet,en7528-reference.dtb \
+-	econet,en751221-nokia_g240g-e.dts \
+ 	econet,en7528-tplink-xc220-g3v.dtb
+ dtb-$(CONFIG_TARGET_EN7580) += econet,en7580-xgz030.dtb
+ dtb-$(CONFIG_BOARD_BROADCOM_BCM968380GERG) += brcm,bcm968380gerg.dtb
+

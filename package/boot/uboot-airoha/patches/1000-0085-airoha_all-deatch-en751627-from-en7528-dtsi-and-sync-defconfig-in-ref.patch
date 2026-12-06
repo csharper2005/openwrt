@@ -1,4 +1,4 @@
-From bb774ffb7df2ec0f3194ed3f4d13c129226bee25 Mon Sep 17 00:00:00 2001
+From 32eb7b937660a451ca0d033d54ba9a39855efb27 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 18 Nov 2026 22:11:35 -0300
 Subject: [PATCH] deatch en751627 from en7528 dtsi and sync defconfig in ref

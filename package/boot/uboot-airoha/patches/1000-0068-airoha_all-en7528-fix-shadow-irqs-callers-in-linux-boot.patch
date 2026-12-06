@@ -1,4 +1,4 @@
-From 5f869aca088152be9694e7636304aace604c00e7 Mon Sep 17 00:00:00 2001
+From 467b2c356bca537702667b24c50ce16894b78708 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Mon, 21 Sep 2026 10:49:55 -0300
 Subject: [PATCH] en7528: fix shadow irqs callers in linux boot

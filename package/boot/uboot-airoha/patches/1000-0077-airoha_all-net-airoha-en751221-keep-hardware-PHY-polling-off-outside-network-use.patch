@@ -1,4 +1,4 @@
-From fac3543ab33ac0a24163d8a6df758394817d88a1 Mon Sep 17 00:00:00 2001
+From fb39595aad10ee543c1ea13d6a33986929e996c1 Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Sat, 26 Sep 2026 03:42:17 -0300
 Subject: [PATCH] net: airoha: en751221: keep hardware PHY polling off outside

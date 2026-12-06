@@ -1,4 +1,4 @@
-From 71556fbd5b7bb893951a1dc4702caf1ed167067e Mon Sep 17 00:00:00 2001
+From 1bba32f9e2f9cc21202371064fa3b0b1257edec8 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 9 Sep 2026 12:42:37 -0300
 Subject: [PATCH] airoha: new builder for mips socs

@@ -1,26 +1,40 @@
 [ -e /etc/config/ubootenv ] && exit 0
 
-touch /etc/config/ubootenv
-
 . /lib/uboot-envtools.sh
 . /lib/functions.sh
+. /lib/upgrade/nand.sh
 
-board=$(board_name)
-
-case "$board" in
-	tplink,archer-xr500v-v1)
-		# Redundant 4 KiB environment (CONFIG_ENV_SIZE) at the start of the
-		# two 124 KiB static volumes "ubootenv" and "ubootenv2".
-		. /lib/upgrade/nand.sh
-		envubi=$(nand_find_ubi ubi)
-		ubootenv_add_uci_config "/dev/$(nand_find_volume $envubi ubootenv)" \
-			"0x0" "0x1000" "0x1f000" "1"
-		ubootenv_add_uci_config "/dev/$(nand_find_volume $envubi ubootenv2)" \
-			"0x0" "0x1000" "0x1f000" "1"
-		;;
+case "$(board_name)" in
+tplink,archer-xr500v-v1|\
+nokia,g240g-e)
+	envsize=0x1000
+	;;
+chinamobile,gs3101|\
+jiuzhou,en7526gt|\
+nokia,g140w-f|\
+genexis,platinum-4410|\
+huawei,hg2821t-u|\
+mitrastar,gpt-2741gnac-n1|\
+smartfiber,xp8421-b|\
+tplink,archer-vr1200v-v2|\
+zyxel,pmg5617ga)
+	envsize=0x4000
+	;;
+*)
+	exit 0
+	;;
 esac
+
+envubi=$(nand_find_ubi ubi)
+[ -n "$envubi" ] || exit 0
+
+envvol=$(nand_find_volume "$envubi" ubootenv)
+envvol2=$(nand_find_volume "$envubi" ubootenv2)
+[ -n "$envvol" ] && [ -n "$envvol2" ] || exit 0
+
+touch /etc/config/ubootenv
+ubootenv_add_uci_config "/dev/$envvol" "0x0" "$envsize" "0x1f000" "1"
+ubootenv_add_uci_config "/dev/$envvol2" "0x0" "$envsize" "0x1f000" "1"
 
 config_load ubootenv
 config_foreach ubootenv_add_app_config
-
-exit 0

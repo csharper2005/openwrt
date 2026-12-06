@@ -1,4 +1,4 @@
-From 3102e24feaa1e89a4898ffda8ed29137c73d1e1b Mon Sep 17 00:00:00 2001
+From 7e23bacd475223addc6018f83eb14203aabd5a2c Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 25 Nov 2026 15:20:01 -0300
 Subject: [PATCH] en751627: fix kernel panic on boot
@@ -82,3 +82,4 @@ diff --git a/board/airoha/en7528/board.c b/board/airoha/en7528/board.c
  	en7528_clear_eic_shadow_sets();
  	en7528_quiesce_legacy_timer();
  }
+

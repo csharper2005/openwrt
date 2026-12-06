@@ -1,4 +1,4 @@
-From 743a484a104a26cfee44df73f744e537911a1c72 Mon Sep 17 00:00:00 2001
+From 1578f0a2ff97200b268def4af14b588c8c6548c1 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 9 Sep 2026 18:36:00 -0300
 Subject: [PATCH] mips: airoha: clean kconfigs

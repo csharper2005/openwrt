@@ -1,4 +1,4 @@
-From dbcc3605e5097c5adbee4d72b5196bb6b348540a Mon Sep 17 00:00:00 2001
+From 10f38cbd922ce997ba52dbe005fbdc5ada28b0e1 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 16 Sep 2026 10:30:58 -0300
 Subject: [PATCH] pinctrl: airoha: add support for en751221 and en7528

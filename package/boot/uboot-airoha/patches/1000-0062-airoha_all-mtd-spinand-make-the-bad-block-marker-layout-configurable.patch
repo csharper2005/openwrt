@@ -1,4 +1,4 @@
-From 1c88e177d621be353cc8b3317f43fe70ab4e0490 Mon Sep 17 00:00:00 2001
+From db60b55f7f093fc2e462b986a5f6f7db19a4c4c0 Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Fri, 18 Sep 2026 23:17:17 -0300
 Subject: [PATCH] mtd: spinand: make the bad-block marker layout configurable

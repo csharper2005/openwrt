@@ -1,4 +1,4 @@
-From af06d27469dbc1b4741f425163d080a4d8499b22 Mon Sep 17 00:00:00 2001
+From 34ece3e69bbed9dadafa4232b4df77ed7d47fab7 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 25 Nov 2026 12:52:11 -0300
 Subject: [PATCH] clk: en751627: fix clocks for en751627

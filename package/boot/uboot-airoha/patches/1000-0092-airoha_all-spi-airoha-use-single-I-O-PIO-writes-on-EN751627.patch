@@ -1,4 +1,4 @@
-From 983d08c7a75c510bf540ed778b2cad6bd5507c91 Mon Sep 17 00:00:00 2001
+From 03ce05697d979c8dce2cdce3d021b25e466e14d0 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 25 Nov 2026 13:07:33 -0300
 Subject: [PATCH] spi: airoha: use single-I/O PIO writes on EN751627

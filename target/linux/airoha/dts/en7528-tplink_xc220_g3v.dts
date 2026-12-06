@@ -132,8 +132,9 @@ model = "TP-Link XC220-G3v";
 				read-only;
 			};
 
-			partition@100000 {
+			firmware: partition@100000 {
 				label = "firmware";
+				compatible = "denx,uimage";
 				reg = <0x100000 0xe40000>;
 			};
 
@@ -345,4 +346,11 @@ model = "TP-Link XC220-G3v";
 	status = "okay";
 	color = <LED_COLOR_ID_GREEN>;
 	function = LED_FUNCTION_LAN;
+};
+
+/ {
+	chosen {
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 root=/dev/fit0 rootwait";
+	};
 };

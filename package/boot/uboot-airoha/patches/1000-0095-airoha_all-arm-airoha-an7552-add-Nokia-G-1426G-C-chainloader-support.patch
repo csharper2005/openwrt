@@ -1,3 +1,4 @@
+From 78649d9b09cb2b78fe3a0f52fdea0111e1cd6e5b Mon Sep 17 00:00:00 2001
 From: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 Date: Fri, 27 Nov 2026 05:46:30 +0530
 Subject: [PATCH] arm: airoha: an7552: add Nokia G-1426G-C chainloader support
@@ -9,24 +10,26 @@ vendor U-Boot BMT pool at 0x1c000000..0x20000000.
 
 Signed-off-by: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 ---
- arch/arm/dts/Makefile                      |   2 +-
- arch/arm/dts/an7552-nokia-g-1426g-c.dts    | 114 +++++++++++++++++++++
- configs/an7552_nokia_g-1426g-c_defconfig   |  90 ++++++++++++++++
- defenvs/an7552_nokia_g-1426g-c_env         |  18 ++++
- 4 files changed, 223 insertions(+), 1 deletion(-)
- create mode 100644 arch/arm/dts/an7552-nokia-g-1426g-c.dts
- create mode 100644 configs/an7552_nokia_g-1426g-c_defconfig
- create mode 100644 defenvs/an7552_nokia_g-1426g-c_env
+ arch/arm/dts/Makefile                    |   2 +-
+ arch/arm/dts/an7552-nokia-g-1426g-c.dts  | 109 +++++++++++++++++++++++++++++++
+ configs/an7552_nokia_g-1426g-c_defconfig |  93 ++++++++++++++++++++++++++
+ defenvs/an7552_nokia_g-1426g-c_env       |  16 +++++
+ 4 files changed, 219 insertions(+), 1 deletion(-)
 
+diff --git a/arch/arm/dts/Makefile b/arch/arm/dts/Makefile
 --- a/arch/arm/dts/Makefile
 +++ b/arch/arm/dts/Makefile
-@@ -1194,5 +1194,5 @@ dtb-$(CONFIG_TARGET_COREPRIMEVELTE) += pxa1908-samsung-coreprimevelte.dtb
+@@ -1194,7 +1194,7 @@ dtb-$(CONFIG_TARGET_CORSTONE1000) += corstone1000-mps3.dtb \
+ dtb-$(CONFIG_TARGET_COREPRIMEVELTE) += pxa1908-samsung-coreprimevelte.dtb
  
  dtb-$(CONFIG_TARGET_EN7523) += en7523-evb.dtb
 -dtb-$(CONFIG_TARGET_AN7552) += an7552-evb.dtb an7563-evb.dtb
 +dtb-$(CONFIG_TARGET_AN7552) += an7552-evb.dtb an7552-nokia-g-1426g-c.dtb an7563-evb.dtb
  
  include $(srctree)/scripts/Makefile.dts
+ 
+diff --git a/arch/arm/dts/an7552-nokia-g-1426g-c.dts b/arch/arm/dts/an7552-nokia-g-1426g-c.dts
+new file mode 100644
 --- /dev/null
 +++ b/arch/arm/dts/an7552-nokia-g-1426g-c.dts
 @@ -0,0 +1,109 @@
@@ -139,6 +142,8 @@ Signed-off-by: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 +		};
 +	};
 +};
+diff --git a/configs/an7552_nokia_g-1426g-c_defconfig b/configs/an7552_nokia_g-1426g-c_defconfig
+new file mode 100644
 --- /dev/null
 +++ b/configs/an7552_nokia_g-1426g-c_defconfig
 @@ -0,0 +1,93 @@
@@ -235,6 +240,8 @@ Signed-off-by: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 +# CONFIG_UBIFS_SILENCE_MSG is not set
 +CONFIG_SHA512=y
 +# CONFIG_TOOLS_MKEFICAPSULE is not set
+diff --git a/defenvs/an7552_nokia_g-1426g-c_env b/defenvs/an7552_nokia_g-1426g-c_env
+new file mode 100644
 --- /dev/null
 +++ b/defenvs/an7552_nokia_g-1426g-c_env
 @@ -0,0 +1,16 @@
@@ -254,3 +261,4 @@ Signed-off-by: Ifran Ali <khanu.i.i.k.2000@gmail.com>
 +bootmenu_0=Run default boot command.=run boot_ubi
 +bootmenu_1=Boot initramfs via TFTP.=run boot_tftp ; run bootmenu_confirm_return
 +bootmenu_2=Reboot.=reset
+

@@ -1,0 +1,204 @@
+From 2ac0196dccb63e5f66887e1ede81b014006fa5ad Mon Sep 17 00:00:00 2001
+From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
+Date: Fri, 4 Dec 2026 17:39:58 -0300
+Subject: [PATCH] mips: airoha: add EN7528 generic recovery target
+
+Add a DTS, defconfig and TFTP FIT environment for the generic OpenWrt profile. Keep all NAND partitions read-only and the environment in RAM because no board-specific factory layout is known.
+
+Cross-built u-boot.bin with the appropriate MIPS byte order. No hardware boot test was performed.
+---
+ arch/mips/dts/Makefile                  |  1 +
+ arch/mips/dts/econet,en7528-generic.dts | 64 ++++++++++++++++++++++++++++++
+ board/airoha/en7528/MAINTAINERS         |  7 ++++
+ configs/en7528_generic_defconfig        | 70 +++++++++++++++++++++++++++++++++
+ defenvs/en7528_generic_env              | 13 ++++++
+ 5 files changed, 155 insertions(+)
+
+diff --git a/arch/mips/dts/Makefile b/arch/mips/dts/Makefile
+--- a/arch/mips/dts/Makefile
++++ b/arch/mips/dts/Makefile
+@@ -25,6 +25,7 @@ dtb-$(CONFIG_TARGET_EN751627) += \
+ 	econet,en751627-reference.dtb \
+ 	econet,en751627-zyxel_vmg8623-t50b.dtb
+ dtb-$(CONFIG_TARGET_EN7528) += \
++	econet,en7528-generic.dtb \
+ 	econet,en7528-reference.dtb \
+ 	econet,en7528-tplink-xc220-g3v.dtb
+ dtb-$(CONFIG_TARGET_EN7580) += econet,en7580-xgz030.dtb
+diff --git a/arch/mips/dts/econet,en7528-generic.dts b/arch/mips/dts/econet,en7528-generic.dts
+new file mode 100644
+--- /dev/null
++++ b/arch/mips/dts/econet,en7528-generic.dts
+@@ -0,0 +1,64 @@
++// SPDX-License-Identifier: GPL-2.0
++/dts-v1/;
++
++#include "econet,en7528.dtsi"
++
++/ {
++	model = "Generic EN7528";
++	compatible = "econet,en7528-generic", "econet,en7528";
++
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x4000000>;
++	};
++
++	chosen {
++		stdout-path = "serial0:115200n8";
++	};
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&eth {
++	status = "okay";
++};
++
++&gdm1 {
++	status = "okay";
++};
++
++&switch {
++	status = "okay";
++};
++
++&spi0 {
++	status = "okay";
++
++	nand: flash@0 {
++		compatible = "spi-nand";
++		reg = <0>;
++		spi-max-frequency = <40000000>;
++		spi-tx-bus-width = <1>;
++		spi-rx-bus-width = <2>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "bootloader";
++				reg = <0x0 0x400000>;
++				read-only;
++			};
++
++			partition@400000 {
++				label = "rest_of_flash";
++				reg = <0x400000 0x0>;
++				read-only;
++			};
++		};
++	};
++};
+diff --git a/board/airoha/en7528/MAINTAINERS b/board/airoha/en7528/MAINTAINERS
+--- a/board/airoha/en7528/MAINTAINERS
++++ b/board/airoha/en7528/MAINTAINERS
+@@ -16,3 +16,10 @@ F: arch/mips/dts/econet,en751627-zyxel_ex3301-t0.dts
+ F: configs/en751627_zyxel_ex3301-t0_defconfig
+ F: defenvs/en751627_zyxel_ex3301-t0_env
+ F: doc/board/airoha/en751627-zyxel_ex3301-t0.rst
++
++GENERIC EN7528
++M: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
++S: Maintained
++F: arch/mips/dts/econet,en7528-generic.dts
++F: configs/en7528_generic_defconfig
++F: defenvs/en7528_generic_env
+diff --git a/configs/en7528_generic_defconfig b/configs/en7528_generic_defconfig
+new file mode 100644
+--- /dev/null
++++ b/configs/en7528_generic_defconfig
+@@ -0,0 +1,70 @@
++CONFIG_MIPS=y
++CONFIG_SKIP_LOWLEVEL_INIT=y
++CONFIG_NR_DRAM_BANKS=1
++CONFIG_ENV_SIZE=0x4000
++CONFIG_DM_GPIO=y
++CONFIG_DEFAULT_DEVICE_TREE="econet,en7528-generic"
++CONFIG_SYS_BOOTM_LEN=0x2000000
++CONFIG_SYS_LOAD_ADDR=0x82000000
++CONFIG_ARCH_ECONET=y
++CONFIG_TARGET_EN7528=y
++CONFIG_SYS_MIPS_TIMER_FREQ=200000000
++CONFIG_MIPS_RELOCATION_TABLE_SIZE=0xc000
++CONFIG_RESTORE_EXCEPTION_VECTOR_BASE=y
++CONFIG_MIPS_BOOT_FDT=y
++CONFIG_FIT=y
++CONFIG_FIT_VERBOSE=y
++CONFIG_BOOTSTD=y
++# CONFIG_BOOTMETH_VBE is not set
++CONFIG_BOOTDELAY=3
++CONFIG_OF_STDOUT_VIA_ALIAS=y
++CONFIG_DEFAULT_FDT_FILE="econet,en7528-generic.dtb"
++CONFIG_SYS_PBSIZE=1049
++CONFIG_SYS_CONSOLE_IS_IN_ENV=y
++CONFIG_DISPLAY_CPUINFO=y
++# CONFIG_DISPLAY_BOARDINFO is not set
++CONFIG_HUSH_PARSER=y
++CONFIG_SYS_PROMPT="U-Boot> "
++CONFIG_SYS_MAXARGS=16
++CONFIG_CMD_BOOTZ=y
++CONFIG_CMD_BOOTMENU=y
++CONFIG_CMD_MEMINFO=y
++CONFIG_CMD_BIND=y
++CONFIG_CMD_GPIO=y
++CONFIG_CMD_MTD=y
++CONFIG_CMD_DHCP=y
++CONFIG_CMD_MII=y
++CONFIG_CMD_PING=y
++CONFIG_CMD_MTDPARTS=y
++CONFIG_CMD_LOG=y
++CONFIG_ENV_OVERWRITE=y
++CONFIG_ENV_RELOC_GD_ENV_ADDR=y
++CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
++CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="defenvs/en7528_generic_env"
++CONFIG_ENV_VARS_UBOOT_RUNTIME_CONFIG=y
++CONFIG_NET_RANDOM_ETHADDR=y
++CONFIG_SYS_RX_ETH_BUFFER=16
++CONFIG_BUTTON=y
++CONFIG_BUTTON_GPIO=y
++CONFIG_DMA=y
++CONFIG_LED=y
++CONFIG_LED_BOOT=y
++CONFIG_LED_BLINK=y
++CONFIG_LED_SW_BLINK=y
++CONFIG_LED_GPIO=y
++CONFIG_MTD=y
++CONFIG_DM_MTD=y
++CONFIG_DM_SPI_FLASH=y
++CONFIG_SPI_FLASH_EON=y
++CONFIG_SPI_FLASH_WINBOND=y
++CONFIG_SPI_FLASH_XMC=y
++CONFIG_SPI_FLASH_MTD=y
++CONFIG_PHY=y
++CONFIG_SYS_NS16550=y
++CONFIG_SYS_NS16550_MEM32=y
++CONFIG_SPI=y
++CONFIG_DM_SPI=y
++CONFIG_AIROHA_SNFI_SPI=y
++CONFIG_LZMA=y
++CONFIG_LZO=y
++CONFIG_HEXDUMP=y
+diff --git a/defenvs/en7528_generic_env b/defenvs/en7528_generic_env
+new file mode 100644
+--- /dev/null
++++ b/defenvs/en7528_generic_env
+@@ -0,0 +1,13 @@
++loadaddr=0x82000000
++ipaddr=192.168.1.1
++serverip=192.168.1.10
++
++bootconf=config-1
++bootfile=openwrt-airoha-en7528-generic-initramfs-kernel.bin
++bootloaderfile=openwrt-airoha-en7528-generic-tcboot.bin
++
++boot_tftp=tftpboot $loadaddr $bootfile && bootm $loadaddr#$bootconf
++
++# Unknown board/flash layout: use a board-specific target for installation.
++bootcmd=run boot_tftp
++bootdelay=3
+

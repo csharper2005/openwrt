@@ -1,4 +1,4 @@
-From a4255dd3405c077b275b8c3456d80b4cc01141c2 Mon Sep 17 00:00:00 2001
+From d135deb81a657e5e8356786c610621574cdbedc7 Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Sun, 20 Sep 2026 13:41:06 -0300
 Subject: [PATCH] mtd: spinand: esmt: support the F50L1G41A

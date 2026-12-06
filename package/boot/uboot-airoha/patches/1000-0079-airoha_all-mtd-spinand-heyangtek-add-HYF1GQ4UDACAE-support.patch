@@ -1,4 +1,4 @@
-From 9fa6f48dff4078e339b247aef68152b00a0401af Mon Sep 17 00:00:00 2001
+From 1d5a300e3a8bd89b92f6bf9d27a8dc089f214e40 Mon Sep 17 00:00:00 2001
 From: hdfla <aceboy50@gmail.com>
 Date: Sat, 10 Oct 2026 21:17:28 +0700
 Subject: [PATCH] mtd: spinand: heyangtek: add HYF1GQ4UDACAE support

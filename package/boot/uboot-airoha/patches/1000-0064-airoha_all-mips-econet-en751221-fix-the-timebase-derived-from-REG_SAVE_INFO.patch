@@ -1,4 +1,4 @@
-From eaa7a30eb4cf6d3f4ded5c0429084ab7a9c593d9 Mon Sep 17 00:00:00 2001
+From 0ba3fa03eea9f884eb2912631fa3a091863e768b Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Sun, 20 Sep 2026 13:41:18 -0300
 Subject: [PATCH] mips: econet: en751221: fix the timebase derived from

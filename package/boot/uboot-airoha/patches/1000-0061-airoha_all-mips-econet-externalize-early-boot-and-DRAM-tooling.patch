@@ -1,4 +1,4 @@
-From cc706c324bfbf9121f0a76d9a0cc10e548edf06c Mon Sep 17 00:00:00 2001
+From f6b579fc9cc5a923832d59a1629a97d8616879e8 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Sun, 20 Sep 2026 10:59:45 -0300
 Subject: [PATCH] mips: econet: externalize early boot and DRAM tooling

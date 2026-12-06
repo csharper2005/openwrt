@@ -1,4 +1,4 @@
-From 33f641394ca459d8e652f9c2cf67e84af0268946 Mon Sep 17 00:00:00 2001
+From e09c926e453f846733f38fa4eaa5a32b8dc608da Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Mon, 21 Sep 2026 14:16:47 -0300
 Subject: [PATCH] en7528: fix xc220-g3v boot

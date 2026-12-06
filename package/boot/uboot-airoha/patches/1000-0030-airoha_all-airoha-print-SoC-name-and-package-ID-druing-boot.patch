@@ -1,4 +1,4 @@
-From d23f9473ae095a576530b5de9de41562e6965f26 Mon Sep 17 00:00:00 2001
+From 8bb72c7d16a1ccfd23847b2ac9dbd1b5ee53b14d Mon Sep 17 00:00:00 2001
 From: Yuzhii0718 <yuzhii0718@outlook.com>
 Date: Fri, 28 Aug 2026 21:41:22 +0800
 Subject: [PATCH] airoha: print SoC name and package ID druing boot

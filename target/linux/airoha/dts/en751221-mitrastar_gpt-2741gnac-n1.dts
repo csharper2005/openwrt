@@ -10,6 +10,8 @@
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
 		linux,usable-memory-range = <0x00020000 0x0ffe0000>;
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 
 	memory@0 {
@@ -132,107 +134,97 @@
 		spi-tx-bus-width = <1>;
 		nand-ecc-engine = <&nand>;
 
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
 
-			/* MAC Address: 0x06D2BB18 */
 			partition@0 {
-				label = "bootloader";
-				reg = <0x000000000000 0x000000020000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
 			};
 
-			partition@20000 {
-				label = "romfile";
-				reg = <0x000000020000 0x000000020000>;
-				read-only;
-			};
+			partition@100000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x100000 0x6320000>;
 
-			partition@40000 {
-				label = "Tclinux_main";
-				reg = <0x000000040000 0x0000031e0000>;
-				read-only;
-			};
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
 
-			partition@1c60c19 {
-				label = "Defcfg_main";
-				reg = <0x000001c60c19 0x000000007435>;
-				read-only;
-			};
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
 
-			partition@4e3e16f {
-				label = "defcfg";
-				reg = <0x000004e3e16f 0x000000007435>;
-				read-only;
-			};
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
 
-			partition@3220000 {
-				label = "tclinux";
-				reg = <0x000003220000 0x0000031e0000>;
-				read-only;
-			};
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
 
-			partition@7520000 {
-				label = "reservearea";
-				reg = <0x000007520000 0x000000080000>;
-				read-only;
-			};
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+					};
 
-			partition@75a0000 {
-				label = "romd";
-				reg = <0x0000075a0000 0x000000020000>;
-				read-only;
-			};
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+					};
 
-			partition@75c0000 {
-				label = "second_romfile";
-				reg = <0x0000075c0000 0x000000020000>;
-				read-only;
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
+					};
+				};
 			};
 
 			partition@6420000 {
 				label = "data";
-				reg = <0x000006420000 0x000000400000>;
+				reg = <0x6420000 0x400000>;
 				read-only;
 			};
 
 			partition@6820000 {
 				label = "bosa_main";
-				reg = <0x000006820000 0x000000200000>;
+				reg = <0x6820000 0x200000>;
 				read-only;
-
-				// nvmem-layout {
-				// 	compatible = "airoha,yaffs2-nvmem";
-
-				// 	bosa_hwconfig: hwconfig {
-				// 		file = "hwconfig";
-				// 		#nvmem-cell-cells = <1>;
-				// 	};
-
-				// 	config {
-				// 		file = "config";
-				// 		#nvmem-cell-cells = <1>;
-				// 	};
-				// };
 			};
 
 			partition@6a20000 {
 				label = "bosa_backup";
-				reg = <0x000006a20000 0x000000200000>;
+				reg = <0x6a20000 0x200000>;
 				read-only;
 			};
 
 			partition@6c20000 {
 				label = "app";
-				reg = <0x000006c20000 0x000000900000>;
+				reg = <0x6c20000 0x900000>;
 				read-only;
 			};
 
-			partition@75E0000 {
-				label = "rest";
-				reg = <0x0000075E0000 0x000000000000>;
+			partition@7520000 {
+				label = "reservearea";
+				reg = <0x7520000 0x80000>;
+				read-only;
+			};
+
+			partition@75a0000 {
+				label = "romd";
+				reg = <0x75a0000 0x20000>;
+				read-only;
+			};
+
+			partition@75c0000 {
+				label = "second_romfile";
+				reg = <0x75c0000 0x20000>;
 				read-only;
 			};
 		};

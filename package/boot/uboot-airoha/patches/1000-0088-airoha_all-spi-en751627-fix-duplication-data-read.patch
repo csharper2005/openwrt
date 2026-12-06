@@ -1,4 +1,4 @@
-From d60515429aee8f42044e42d2a82f9c0c5bd7320a Mon Sep 17 00:00:00 2001
+From 9579028a2b3aaf070dbf80368f44bcf3d05b4d14 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Thu, 19 Nov 2026 22:44:26 -0300
 Subject: [PATCH] spi: en751627: fix duplication data read

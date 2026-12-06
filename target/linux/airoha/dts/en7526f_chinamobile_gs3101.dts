@@ -18,6 +18,8 @@
 
 	chosen {
 		stdout-path = "/serial@1fbf0000:115200";
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
 	};
 
 	keys {
@@ -63,21 +65,6 @@
 		};
 	};
 
-	virtual_flash {
-		compatible = "mtd-concat";
-		devices = <&rootA &rootB &root2>;
-
-		partitions {
-			compatible = "fixed-partitions";
-			#address-cells = <1>;
-			#size-cells = <1>;
-
-			partition@0 {
-				label = "ubi";
-				reg = <0x0 0x0>;
-			};
-		};
-	};
 };
 
 &spi0 {
@@ -88,78 +75,74 @@
 		spi-rx-bus-width = <2>;
 		spi-tx-bus-width = <1>;
 		nand-ecc-engine = <&nand>;
-		econet,bmt;
-		econet,bbt-table-size = <250>;
 
-		partitions {
+		partitions: partitions {
 			compatible = "fixed-partitions";
 			#address-cells = <1>;
 			#size-cells = <1>;
 
 			partition@0 {
-				label = "bootloader";
-				reg = <0x0 0x40000>;
+				label = "u-boot";
+				reg = <0x0 0x100000>;
 				read-only;
 			};
 
-			partition@40000 {
-				label = "romfile";
-				reg = <0x40000 0x40000>;
-			};
+			partition@100000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x100000 0xdd40000>;
 
-			partition@80000 {
-				label = "tclinux";
-				reg = <0x80000 0x1000000>;
-				econet,enable-remap;
-			};
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
 
-			partition1@80000 {
-				label = "tclinux_kernel";
-				reg = <0x80000 0x400000>;
-				econet,enable-remap;
-			};
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
 
-			rootA: partition1@480000 {
-				label = "tclinux_rootfs";
-				reg = <0x480000 0xc00000>;
-			};
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
 
-			partition@1080000 {
-				label = "tclinux_alt";
-				reg = <0x1080000 0x1000000>;
-				econet,enable-remap;
-			};
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
 
-			partition1@1080000 {
-				label = "tclinux_alt_kernel";
-				reg = <0x1080000 0x400000>;
-				econet,enable-remap;
-			};
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+					};
 
-			rootB: partition1@1480000 {
-				label = "tclinux_alt_rootfs";
-				reg = <0x1480000 0xc00000>;
-			};
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
 
-			root2: partition@2080000 {
-				label = "common_rootfs";
-				reg = <0x2080000 0xbdc0000>;
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							eeprom_reserve_140000: eeprom@140000 {
+								/* MT7592 */
+								reg = <0x140000 0x200>;
+							};
+						};
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
+					};
+				};
 			};
 
 			partition@de40000 {
 				label = "reservearea";
 				reg = <0xde40000 0x1c0000>;
-
-				nvmem-layout {
-					compatible = "fixed-layout";
-					#address-cells = <1>;
-					#size-cells = <1>;
-
-					eeprom_reserve_140000: eeprom@140000 {
-						/* MT7592 */
-						reg = <0x140000 0x200>;
-					};
-				};
+				read-only;
 			};
 		};
 	};

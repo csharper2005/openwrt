@@ -1,4 +1,4 @@
-From 14d7d558d8b8568b546f3b812e55d89c28e4aecd Mon Sep 17 00:00:00 2001
+From 74598c9587eaa76ffbf709e4716dc7464c91d884 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Fri, 18 Sep 2026 22:16:22 +0000
 Subject: [PATCH] tools: econet: fill chainloader per-block CRC table

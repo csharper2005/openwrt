@@ -1,4 +1,4 @@
-From 84204169c2a64ae8a912c2a237b3af5da22c3eb6 Mon Sep 17 00:00:00 2001
+From dc46dc3bd8267f7ca5d27d804a907dcac48fed6d Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Fri, 2 Oct 2026 13:51:16 -0300
 Subject: [PATCH] airoha: en7580: fixers

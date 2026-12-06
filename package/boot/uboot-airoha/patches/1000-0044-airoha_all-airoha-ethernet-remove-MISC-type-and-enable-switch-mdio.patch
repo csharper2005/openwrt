@@ -1,4 +1,4 @@
-From 2106116cfd99d8d7cddbc8fdbc0c4d1d7470b3b5 Mon Sep 17 00:00:00 2001
+From ed69ad4284ddbeb6c197639264024c57c9db7c78 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Fri, 11 Sep 2026 11:43:25 -0300
 Subject: [PATCH] airoha: ethernet: remove MISC type and enable switch mdio

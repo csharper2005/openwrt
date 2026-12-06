@@ -1,4 +1,4 @@
-From ba0d4b0abc2dbc438af585ea18307b51ebd20ecd Mon Sep 17 00:00:00 2001
+From 34e1f689efe58ab529025ba42d10c776728f150f Mon Sep 17 00:00:00 2001
 From: Cristian Papa <76759272+Cris7015@users.noreply.github.com>
 Date: Wed, 29 Jul 2026 22:50:23 -0300
 Subject: [PATCH] net: airoha: set EN751221 cascade and CPU-port IPG modes

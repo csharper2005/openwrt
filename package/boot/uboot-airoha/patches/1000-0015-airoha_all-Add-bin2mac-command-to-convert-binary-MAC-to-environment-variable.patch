@@ -1,4 +1,4 @@
-From c9fab11d9032158dfc6bb7584a351684e2400360 Mon Sep 17 00:00:00 2001
+From c9b08984f69845f5142cf85ab26d22b350826c8d Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Sat, 25 Jul 2026 23:20:16 -0300
 Subject: [PATCH] Add bin2mac command to convert binary MAC to environment

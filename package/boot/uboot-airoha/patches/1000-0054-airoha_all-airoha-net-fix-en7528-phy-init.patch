@@ -1,4 +1,4 @@
-From 5a644cab5171766cff8bcc9a397a91dcffbcc834 Mon Sep 17 00:00:00 2001
+From cd591b31fc6dbbf2b8e013aa2005f390ad47e7a5 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 16 Sep 2026 23:51:25 -0300
 Subject: [PATCH] airoha: net: fix en7528 phy init

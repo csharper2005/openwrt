@@ -1,4 +1,4 @@
-From 9902c1d3cffa57c86a4a57af3a2e418af9bd2cc6 Mon Sep 17 00:00:00 2001
+From 2391f0522856f555302aa8fa9b300b6bb64c170f Mon Sep 17 00:00:00 2001
 From: AK Sharma <maskachoska@yahoo.com>
 Date: Wed, 26 Aug 2026 21:30:33 +0530
 Subject: [PATCH] mips: dts: add EcoNet EN7528 reference board (DASAN H660GM-A)

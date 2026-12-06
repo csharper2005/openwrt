@@ -1,4 +1,4 @@
-From 43cedf8381d02dad6641c2434cad13b58fcbc136 Mon Sep 17 00:00:00 2001
+From 73e87e7068406ece6621e2578f0fe044e73ede37 Mon Sep 17 00:00:00 2001
 From: Matheus Sampaio Queiroga <srherobrine20@gmail.com>
 Date: Wed, 26 Aug 2026 21:27:18 -0300
 Subject: [PATCH] airoha: refactor scu map and rename en75xx to econet
