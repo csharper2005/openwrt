@@ -45,6 +45,7 @@ return baseclass.extend({
 	omciMibSet: declare('omci_mib_set', [ 'device', 'netdev', 'class_id', 'entity_id', 'attr_mask', 'data' ], {}),
 	omciMibDelete: declare('omci_mib_delete', [ 'device', 'netdev', 'class_id', 'entity_id' ], {}),
 	omciMibReset: declare('omci_mib_reset', [ 'device', 'netdev' ], {}),
+	veipScan: declare('veip_scan', [ 'device', 'netdev', 'apply' ], {}),
 	omciRawTx: declare('omci_raw_tx', [ 'device', 'netdev', 'pdu', 'port_id' ], {}),
 	oamStatus: declare('oam_status', [ 'device', 'netdev' ], { status: {} }),
 	oamRawTx: declare('oam_raw_tx', [ 'device', 'netdev', 'frame', 'link_id' ], {}),

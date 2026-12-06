@@ -259,6 +259,10 @@ case 'omci': {
 		let dry = (length(ARGV) && ARGV[0] == '--dry-run');
 		result = rpc('sync_services', target_args({ dry_run: dry }));
 		mode = 'json';
+	} else if (sub == 'veip-scan') {
+		let do_apply = (length(ARGV) > 0 && ARGV[0] == '--apply');
+		result = rpc('veip_scan', target_args({ apply: do_apply }));
+		mode = 'json';
 	} else if (sub == 'mib') {
 		if (!length(ARGV)) usage(2);
 		let op = shift(ARGV);

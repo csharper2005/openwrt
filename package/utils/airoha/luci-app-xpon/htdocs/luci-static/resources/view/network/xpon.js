@@ -131,7 +131,10 @@ return view.extend({
 		]);
 	},
 
-	buildConfigMap: function(overview) {
+	buildConfigMap: function (overview) {
+		/**
+		 * @type {{ dev_id: number; ifindex: number; netdev: string; name: string; tech: number; rx_rate_mbps: number; tx_rate_mbps: number; mode_flags: number; capabilities: number; max_tconts: number; max_gems: number; max_links: number; max_endpoints: number; max_queues: number; max_report_sets: number; uni_count: number; onu_type: 1|2|3|4|5|6; tech_name: string; tech_label: string; is_ieee: boolean; label: string; onu_type_name: "sfu"|"hgu"|"mdu"|"sbu"|"mtu"|"cbu"|"other"; available_modes: { tech: number; rx_rate_mbps: number; tx_rate_mbps: number; flags: number; tech_name: string; tech_label: string; is_ieee: boolean; label: string } []}}
+		 */
 		var dev = (overview && overview.device) || {};
 		var availModes = dev.available_modes || [];
 
@@ -253,6 +256,85 @@ return view.extend({
 			['zyxel', _('Zyxel')],
 		].forEach(function (v) { o.value(v[0], v[1]); });
 		o.default = 'unspecified';
+
+		o = s.taboption('interop', form.Value, 'veip_slot', _('VEIP slot'));
+		o.placeholder = 'auto';
+		o.default = 'auto';
+		o.rmempty = false;
+		o.depends({
+			onu_type: dev.onu_type === 2 ? /^(hgu|2|)$/ : /^(hgu|2)$/
+		});
+		o.description = _('HGU Virtual Ethernet Interface Point slot: auto, slot byte (0x00..0x7f), port ID (0x0a01), or Cardholder ID (0x010a).');
+		o.validate = function(section_id, value) {
+			var v = String(value || '').trim().toLowerCase();
+			if (!v || v === 'auto')
+				return true;
+			var n = parseUint(v, 0xffff);
+			if (n == null)
+				return _('Use auto, a slot byte (0x00..0x7f), port ID (0x0101..0x7f01), or Cardholder ID (0x0102..0x017f).');
+			if (n === 0xff || n <= 0x7f ||
+			    ((n & 0xff) === 0x01 && (n >> 8) <= 0x7f) ||
+			    ((n >> 8) === 0x01 && (n & 0xff) >= 0x02 && (n & 0xff) <= 0x7f))
+				return true;
+			return _('Slot out of range (valid slots: 0x00..0x7f, or auto).');
+		};
+
+		var omci = (overview && overview.omci) || {};
+		o = s.taboption('interop', form.DummyValue, '_veip_scan', _('VEIP MIB scan'));
+		o.rawhtml = false;
+		o.depends({
+			onu_type: dev.onu_type === 2 ? /^(hgu|2|)$/ : /^(hgu|2)$/
+		});
+		o.cfgvalue = function() { return ''; };
+		o.renderWidget = function(section_id) {
+			var statusEl = E('div', { 'class': 'cbi-value-description', 'style': 'margin-top:6px' },
+				omci.veip_slot != null
+					? _('Active kernel VEIP: %s (port %s)').format(hex(omci.veip_slot, 2), hex((omci.veip_slot << 8) | 1, 4))
+					: _('Scan live OMCI MIB MEs (47, 78, 130, 171, 5, 6, 329) to detect the OLT VEIP slot.'));
+
+			var runScan = function(doApply, ev) {
+				var btn = ev.currentTarget;
+				btn.disabled = true;
+				statusEl.textContent = doApply ? _('Scanning MIB and applying VEIP slot...') : _('Scanning live OMCI MIB...');
+				return xpon.veipScan(-1, '', doApply).then(function(res) {
+					if (!res || !res.detected) {
+						statusEl.textContent = _('No VEIP references found in live MIB (%d objects scanned).').format(res ? (res.mib_count || 0) : 0);
+						return;
+					}
+					var srcText = (res.sources && res.sources.length) ? res.sources.slice(0, 3).join('; ') : res.confidence;
+					var input = document.getElementById('widget.cbid.xpon.' + section_id + '.veip_slot');
+					if (input)
+						input.value = res.slot_hex;
+					if (doApply && res.applied) {
+						statusEl.textContent = _('Applied %s (port %s) from %s [%s].').format(res.slot_hex, res.port_hex, res.confidence, srcText);
+						ui.addNotification(null, E('p', {}, _('VEIP slot %s (port %s) detected and applied.').format(res.slot_hex, res.port_hex)), 'info');
+					} else {
+						statusEl.textContent = _('Detected %s (port %s) via %s: %s').format(res.slot_hex, res.port_hex, res.confidence, srcText);
+					}
+				}).catch(function(err) {
+					statusEl.textContent = _('VEIP scan failed: %s').format(err?.message || err);
+					notifyErr(_('VEIP MIB scan'), err);
+				}).finally(function() {
+					btn.disabled = false;
+				});
+			};
+
+			return E('div', {}, [
+				E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:6px;align-items:center' }, [
+					E('button', {
+						'type': 'button',
+						'class': 'cbi-button cbi-button-action',
+						'click': function(ev) { return runScan(false, ev); }
+					}, _('Scan MIB')),
+					E('button', {
+						'type': 'button',
+						'class': 'cbi-button cbi-button-apply',
+						'click': function(ev) { return runScan(true, ev); }
+					}, _('Scan & Apply'))
+				]),
+				statusEl
+			]);
+		};
 
 		o = s.taboption('interop', form.Flag, 'omci_permissive', _('OMCI permissive mode'));
 		o.default = o.enabled;

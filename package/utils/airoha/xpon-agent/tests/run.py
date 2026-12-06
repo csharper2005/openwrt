@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory(prefix="xpon-tests-") as tmp:
         (["--json", "--netdev", "eth1", "overview"], "overview", {"netdev": "eth1"}),
         (["--json", "re-register"], "re_register", {}),
         (["--json", "--device", "0", "omci", "mib", "reset"], "omci_mib_reset", {"device": 0}),
+        (["--json", "omci", "veip-scan"], "veip_scan", {"apply": False}),
         (["--json", "epon", "link-set", "2", "1"], "link_set", {"id": 2, "enabled": 1}),
     ]:
         result = subprocess.check_output([args.ucode, "-L", str(root / "tests/mocks"),

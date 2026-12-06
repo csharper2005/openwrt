@@ -54,6 +54,7 @@ const config_specs = [
 	{ key: 19, name: 'oam-owner',         option: 'oam_owner',         scalar: true },
 	{ key: 20, name: 'omci-permissive',   option: 'omci_permissive',   legacy: 'permissive', scalar: true },
 	{ key: 21, name: 'omci-fake',         option: 'omci_fake',         legacy: 'fake_omci', scalar: true },
+	{ key: 22, name: 'veip-slot',         option: 'veip_slot',         scalar: true },
 ];
 
 const tech_names = [
@@ -383,6 +384,11 @@ function decorate_omci(o) {
 	o.owner_name = ctrl_owner_names[o.owner] || `owner-${o.owner}`;
 	o.olt_profile_name = olt_profile_names[o.olt_profile] || `profile-${o.olt_profile}`;
 	o.olt_quirk_names = bits_to_names(o.olt_quirks, olt_quirk_bits);
+	if (o.veip_slot != null) {
+		o.veip_slot_hex = sprintf('0x%02x', o.veip_slot);
+		o.veip_port = (o.veip_slot << 8) | 1;
+		o.veip_port_hex = sprintf('0x%04x', o.veip_port);
+	}
 	let v = trim(o.olt_vendor || '');
 	o.olt_vendor = v;
 	o.olt_vendor_label = v ? (olt_vendor_labels[v] ? `${olt_vendor_labels[v]} (${v})` : v) : '';
@@ -412,6 +418,9 @@ function decorate_config_item(item) {
 		item.onu_type_name = onu_type_names[item.value] || `unknown-${item.value}`;
 	else if (spec.name == 'omci-owner' || spec.name == 'oam-owner')
 		item.owner_name = ctrl_owner_names[item.value] || `unknown-${item.value}`;
+	else if (spec.name == 'veip-slot')
+		item.veip_slot_label = (item.value == 0xff) ? 'auto' :
+			sprintf('0x%02x (port 0x%04x)', item.value, (item.value << 8) | 1);
 	return item;
 }
 
@@ -486,9 +495,12 @@ function bytes_to_ascii(bytes) {
  * kernel's exact attribute layout (net/xpon/omci/classes.c).
  */
 const me_attr_sizes = {
+	'5':   [ 1, 1, 1, 20, 20, 1, 1, 1, 1 ],
+	'6':   [ 1, 1, 8, 14, 4, 1, 1, 1, 20, 1, 1, 1, 1 ],
 	'47':  [ 2, 1, 1, 2, 2, 2, 1, 1, 1, 6, 2, 2, 1 ],
 	'53':  [ 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2 ],
 	'58':  [ 1, 2, 2, 1, 2, 2, 2, 2, 2, 20, 7, 5, 7, 2 ],
+	'78':  [ 1, 2, 1, 1, 2 ],
 	'84':  [ 24, 1, 1 ],
 	'130': [ 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 24, 1, 1 ],
 	'134': [ 1, 6, 25, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 25, 25, 2 ],
@@ -1484,6 +1496,22 @@ function normalize_scalar_value(spec, value) {
 		let idx = index(ctrl_owner_names, lc(raw));
 		if (idx >= 0)
 			return idx;
+	} else if (spec.name == 'veip-slot') {
+		let s = lc(trim(raw));
+		if (s == 'auto')
+			return 0xff;
+		let v = int(s, 0);
+		if (v == null || v < 0 || v > 0xffff)
+			return null;
+		if (v == 0xff)
+			return 0xff;
+		if (v <= 0x7f)
+			return v;
+		if ((v & 0xff) == 0x01 && (v >> 8) <= 0x7f)
+			return v >> 8;
+		if ((v >> 8) == 0x01 && (v & 0xff) >= 0x02 && (v & 0xff) <= 0x7f)
+			return v & 0xff;
+		return null;
 	}
 	let n = int(raw, 0);
 	if (n == null || n < 0 || n > 255)
@@ -1579,8 +1607,13 @@ function apply_uci_section(section, target) {
 
 		if (`${current[spec.name]}` == `${value}`)
 			continue;
-		if (xpon.config_set(dev.dev_id, spec.key, value) == null)
+		if (xpon.config_set(dev.dev_id, spec.key, value) == null) {
+			/* Older kernels without XPON_CFG_VEIP_SLOT ignore default auto. */
+			if (spec.name == 'veip-slot' && value == 0xff &&
+			    xpon.last_errno() == 22)
+				continue;
 			return xpon_failure(`apply ${spec.name}`);
+		}
 		push(applied, spec.name);
 	}
 
@@ -1653,6 +1686,112 @@ function config_change(type, data) {
 }
 
 /* ---------------- Unified ubus RPC Methods ---------------- */
+
+function scan_veip_from_mib(mib_objects, omci_status) {
+	let by_slot = {};
+
+	function record(slot, priority, source) {
+		if (slot == null || slot < 0 || slot > 0x7f)
+			return;
+		let k = `${slot}`;
+		if (!by_slot[k]) {
+			by_slot[k] = {
+				slot,
+				slot_hex: sprintf('0x%02x', slot),
+				port: (slot << 8) | 1,
+				port_hex: sprintf('0x%04x', (slot << 8) | 1),
+				priority,
+				confidence: priority >= 2 ? 'datapath' : 'equipment',
+				sources: []
+			};
+		} else if (priority > by_slot[k].priority) {
+			by_slot[k].priority = priority;
+			by_slot[k].confidence = priority >= 2 ? 'datapath' : 'equipment';
+		}
+		push_unique(by_slot[k].sources, source);
+	}
+
+	for (let obj in (mib_objects || [])) {
+		let attrs = decode_me_attrs(obj);
+		let cid = obj.class_id;
+		let eid = obj.entity_id || 0;
+
+		if (cid == 47) {
+			let tp_type = attrs[3] ? attrs[3][0] : null;
+			let tp_ptr = attrs[4] ? read_be16(attrs[4], 0) : null;
+			if (tp_type == 11 && tp_ptr != null && (tp_ptr & 0xff) == 0x01)
+				record(tp_ptr >> 8, 3,
+				       sprintf('ME 47 Bridge Port 0x%04x -> 0x%04x', eid, tp_ptr));
+		} else if (cid == 171) {
+			let atype = attrs[1] ? attrs[1][0] : null;
+			let aptr = attrs[7] ? read_be16(attrs[7], 0) : null;
+			if (atype == 10 && aptr != null && (aptr & 0xff) == 0x01)
+				record(aptr >> 8, 3,
+				       sprintf('ME 171 Ext VLAN 0x%04x -> 0x%04x', eid, aptr));
+		} else if (cid == 78) {
+			let atype = attrs[4] ? attrs[4][0] : null;
+			let aptr = attrs[5] ? read_be16(attrs[5], 0) : null;
+			if (atype == 10 && aptr != null && (aptr & 0xff) == 0x01)
+				record(aptr >> 8, 3,
+				       sprintf('ME 78 VLAN Tag Op 0x%04x -> 0x%04x', eid, aptr));
+		} else if (cid == 130) {
+			let tp_type = attrs[13] ? attrs[13][0] : null;
+			let tp_ptr = attrs[1] ? read_be16(attrs[1], 0) : null;
+			if (tp_type == 10 && tp_ptr != null && (tp_ptr & 0xff) == 0x01)
+				record(tp_ptr >> 8, 2,
+				       sprintf('ME 130 802.1p Mapper 0x%04x -> 0x%04x', eid, tp_ptr));
+		} else if (cid == 5) {
+			let hi = eid >> 8, lo = eid & 0xff;
+			let actual = attrs[1] ? attrs[1][0] : null;
+			let expect = attrs[2] ? attrs[2][0] : null;
+			if ((hi == 0 || hi == 1) && lo >= 2 && (actual == 48 || expect == 48))
+				record(lo, 1, sprintf('ME 5 Cardholder 0x%04x (type 48)', eid));
+		} else if (cid == 6) {
+			let hi = eid >> 8, lo = eid & 0xff;
+			let ctype = attrs[1] ? attrs[1][0] : null;
+			if ((hi == 0 || hi == 1) && lo >= 2 && ctype == 48)
+				record(lo, 1, sprintf('ME 6 Circuit Pack 0x%04x (type 48)', eid));
+		} else if (cid == 329) {
+			if ((eid & 0xff) == 0x01)
+				record(eid >> 8, 1, sprintf('ME 329 VEIP 0x%04x', eid));
+		}
+	}
+
+	let candidates = sort(values(by_slot), (a, b) => {
+		if (b.priority != a.priority)
+			return b.priority - a.priority;
+		if (length(b.sources) != length(a.sources))
+			return length(b.sources) - length(a.sources);
+		return a.slot - b.slot;
+	});
+
+	let best = length(candidates) ? candidates[0] : null;
+	if (!best && omci_status && omci_status.veip_slot != null && omci_status.veip_slot <= 0x7f) {
+		let s = omci_status.veip_slot;
+		best = {
+			slot: s,
+			slot_hex: sprintf('0x%02x', s),
+			port: (s << 8) | 1,
+			port_hex: sprintf('0x%04x', (s << 8) | 1),
+			priority: 0,
+			confidence: 'status',
+			sources: [ 'kernel omci_status effective slot' ]
+		};
+	}
+
+	return {
+		detected: best != null,
+		slot: best ? best.slot : null,
+		slot_hex: best ? best.slot_hex : null,
+		port: best ? best.port : null,
+		port_hex: best ? best.port_hex : null,
+		confidence: best ? best.confidence : 'none',
+		sources: best ? best.sources : [],
+		candidates,
+		current_effective: omci_status?.veip_slot ?? null,
+		mib_count: length(mib_objects || [])
+	};
+}
 
 const methods = {
 	family: {
@@ -2112,6 +2251,47 @@ const methods = {
 			if (xpon.omci_mib_reset(resolve_target(request)) == null)
 				return reply_error(request, xpon_failure('omci_mib_reset'));
 			return { success: true };
+		}
+	},
+
+	veip_scan: {
+		args: { device: -1, netdev: '', apply: false },
+		call: function(request) {
+			let target = resolve_target(request);
+			let dev = xpon.dev_get(target);
+			if (dev == null)
+				return reply_error(request, xpon_failure('veip_scan'));
+			let id = dev.dev_id ?? 0;
+			if (dev.onu_type != 2) {
+				return {
+					detected: false,
+					disabled: true,
+					slot: null,
+					slot_hex: null,
+					port: null,
+					port_hex: null,
+					confidence: 'none',
+					sources: [],
+					candidates: [],
+					current_effective: null,
+					mib_count: 0,
+					applied: false,
+					reason: 'VEIP is only used in HGU mode'
+				};
+			}
+			let mib = xpon.omci_mib_list(id) || [];
+			let st = xpon.omci_status(id);
+			let res = scan_veip_from_mib(mib, st);
+			res.applied = false;
+			if (request.args.apply && res.detected) {
+				if (xpon.config_set(id, 22, res.slot) == null)
+					return reply_error(request, xpon_failure('apply veip-slot'));
+				uci.set('xpon', 'main', 'veip_slot', res.slot_hex);
+				uci.commit('xpon');
+				refresh_applied_signature(true);
+				res.applied = true;
+			}
+			return res;
 		}
 	},
 

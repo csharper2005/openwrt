@@ -781,6 +781,7 @@ static int omci_reply_cb(struct nlmsghdr *nlh, void *arg)
 	obj_add_u32(o, "mib_objects", a[XPON_ATTR_MIB_OBJECTS]);
 	obj_add_u8(o, "olt_profile", a[XPON_ATTR_OLT_PROFILE]);
 	obj_add_u32(o, "olt_quirks", a[XPON_ATTR_OLT_QUIRKS]);
+	obj_add_u8(o, "veip_slot", a[XPON_ATTR_VEIP_SLOT]);
 	obj_add_str(o, "olt_vendor", a[XPON_ATTR_OLT_VENDOR]);
 	obj_add_str(o, "olt_equip_id", a[XPON_ATTR_OLT_EQUIP_ID]);
 	obj_add_str(o, "olt_version", a[XPON_ATTR_OLT_VERSION]);
@@ -839,6 +840,7 @@ static bool config_key_is_scalar(uint16_t key)
 	case XPON_CFG_OAM_OWNER:
 	case XPON_CFG_OMCI_PERMISSIVE:
 	case XPON_CFG_OMCI_FAKE:
+	case XPON_CFG_VEIP_SLOT:
 		return true;
 	default:
 		return false;

@@ -26,6 +26,7 @@
 					"omci_services",
 					"omci_mib_list",
 					"omci_mib_get",
+					"veip_scan",
 					"oam_status"
 				]
 			},
@@ -45,6 +46,7 @@
 					"omci_mib_set",
 					"omci_mib_delete",
 					"omci_mib_reset",
+					"veip_scan",
 					"omci_raw_tx",
 					"oam_raw_tx",
 					"sync_services",
