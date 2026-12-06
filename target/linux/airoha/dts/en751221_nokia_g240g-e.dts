@@ -272,7 +272,7 @@
 &xpon {
 	status = "okay";
 
-	airoha,gpon-serial-from-mac;
+	xpon-serial-from-mac;
 	omci-vendor-id = "ALCL";
 
 	omci-ethernets = <&gsw_port1>, <&gsw_port2>, <&gsw_port3>, <&gsw_port4>;

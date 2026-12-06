@@ -150,7 +150,7 @@
 &xpon {
 	status = "okay";
 
-	airoha,gpon-serial-from-mac;
+	xpon-serial-from-mac;
 	omci-vendor-id = "JZSH";
 	/* Four Ethernet UNIs: the lan1 to lan4 jacks. */
 	omci-uni-count = /bits/ 8 <4>;

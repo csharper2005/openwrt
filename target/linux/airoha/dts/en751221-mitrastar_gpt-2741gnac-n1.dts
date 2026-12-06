@@ -259,7 +259,7 @@
 &xpon {
 	status = "okay";
 
-	airoha,gpon-serial-from-mac;
+	xpon-serial-from-mac;
 	omci-vendor-id = "MSTC";
 
 	optical-frontends = <&gn25l95>;

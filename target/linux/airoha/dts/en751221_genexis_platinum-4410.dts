@@ -171,7 +171,7 @@
 &xpon {
 	status = "okay";
 
-	airoha,gpon-serial-from-mac;
+	xpon-serial-from-mac;
 	omci-vendor-id = "GNXS";
 	/* Two Ethernet UNIs: the lan1 and lan2 jacks. */
 	omci-uni-count = /bits/ 8 <2>;
