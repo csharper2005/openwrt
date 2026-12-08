@@ -160,44 +160,20 @@
 };
 
 /*
-0x00000000-0x00040000 : "bootloader" (mac: 0x0000FF48, serial: 0x0000FFAF, wifi pass: 0x0000FFE0)
-0x00040000-0x00080000 : "romfile"
-0x00080000-0x02880000 : "tclinux"
-0x02880000-0x04f20000 : "tclinux_slave"
-0x04f20000-0x05020000 : "wwan"
-0x05020000-0x05420000 : "data"
-0x05420000-0x05520000 : "rom-d"
-0x05520000-0x07520000 : "misc"
-0x07520000-0x075e0000 : "reservearea" => art (0xC0000)
+old maping:
+	0x00000000-0x00040000 : "bootloader" (mac: 0x0000FF48, serial: 0x0000FFAF, wifi pass: 0x0000FFE0)
+	0x00040000-0x00080000 : "romfile"
+	0x00080000-0x02880000 : "tclinux"
+	0x02880000-0x04f20000 : "tclinux_slave"
+	0x04f20000-0x05020000 : "wwan"
+	0x05020000-0x05420000 : "data"
+	0x05420000-0x05520000 : "rom-d"
+	0x05520000-0x07520000 : "misc"
+	0x07520000-0x075e0000 : "reservearea" => art (0xC0000)
 
-U-Boot> setexpr
-setexpr - set environment variable as the result of eval expression
-
-Usage:
-setexpr [.b, .w, .l, .s] name [*]value1 <op> [*]value2
-    - set environment variable 'name' to the result of the evaluated
-      expression specified by <op>.  <op> can be &, |, ^, +, -, *, /, %
-      (for strings only + is supported)
-      size argument is only meaningful if value1 and/or value2 are
-      memory addresses (*)
-setexpr[.b, .w, .l] name [*]value
-    - load a value into a variable
-setexpr name gsub r s [t]
-    - For each substring matching the regular expression <r> in the
-      string <t>, substitute the string <s>.  The result is
-      assigned to <name>.  If <t> is not supplied, use the old
-      value of <name>. If no substring matching <r> is found in <t>,
-      assign <t> to <name>.
-setexpr name sub r s [t]
-    - Just like gsub(), but replace only the first matching substring
-U-Boot> mtd read spi-nand0 ${loadaddr} 0x0000F800 0x800
-Reading 2048 byte(s) (1 page(s)) at offset 0x0000f800
-U-Boot> setexpr addr ${loadaddr} + 0x748
-U-Boot> md.b ${addr} 8
-89400748: 48 ed e6 42 98 10 05 00                          H..B....
-U-Boot> md.b ${addr} 6
-89400748: 48 ed e6 42 98 10                                H..B..
-U-Boot>
+new maping:
+	0x00000000-0x00100000 : Loader
+	0x00100000-           : UBI (uboot bootloader + uboot env{1,2} + ART (misc part) + fit (firmware))
 */
 &spi0 {
 	flash@0 {

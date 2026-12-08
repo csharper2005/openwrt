@@ -5,12 +5,17 @@
 #include "en7528.dtsi"
 
 / {
-model = "TP-Link XC220-G3v";
+	model = "TP-Link XC220-G3v";
 	compatible = "tplink,xc220-g3v", "econet,en7528";
 
 	memory@0 {
 		device_type = "memory";
 		reg = <0x00000000 0x10000000>;
+	};
+
+	chosen {
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 root=/dev/fit0 rootwait";
 	};
 
 	aliases {
@@ -203,6 +208,12 @@ model = "TP-Link XC220-G3v";
 	};
 };
 
+/*
+Wireless CHIPS:
+- MT7613BEN 5Ghz
+- MT7592N		2Ghz
+*/
+
 &pcie0 {
 	status = "okay";
 };
@@ -211,7 +222,7 @@ model = "TP-Link XC220-G3v";
 	status = "okay";
 };
 
-/* 2,4 GHz: MT7592/MT7603 */
+/* 2,4 GHz */
 &pcie0_slot0 {
 	wifi@0,0 {
 		compatible = "mediatek,mt76";
@@ -224,7 +235,7 @@ model = "TP-Link XC220-G3v";
 	};
 };
 
-/* Dual-band/5 GHz: MT7663 */
+/* 5 GHz */
 &pcie1_slot1 {
 	wifi@0,0 {
 		compatible = "mediatek,mt76";
@@ -346,11 +357,4 @@ model = "TP-Link XC220-G3v";
 	status = "okay";
 	color = <LED_COLOR_ID_GREEN>;
 	function = LED_FUNCTION_LAN;
-};
-
-/ {
-	chosen {
-		rootdisk = <&firmware>;
-		bootargs = "console=ttyS0,115200 root=/dev/fit0 rootwait";
-	};
 };
