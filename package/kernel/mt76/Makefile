@@ -6,15 +6,20 @@ PKG_RELEASE:=2
 PKG_LICENSE:=BSD-3-Clause-Clear
 PKG_LICENSE_FILES:=
 
-PKG_SOURCE_URL:=https://github.com/openwrt/mt76
+PKG_SOURCE_URL:=https://sirherobrine23.com.br/airoha/mt76
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_DATE:=2026-10-28
-PKG_SOURCE_VERSION:=0936617dc529ff9da0385221d3fa6de732231177
-PKG_MIRROR_HASH:=3a3844097e66021f21f0ec8508cb740ef6536a2243f74c47fd5a898edb26839f
+PKG_SOURCE_VERSION:=0e7b96bfdac0fbb10814a8e8fb86db2f52f66892
+# PKG_MIRROR_HASH:=3a3844097e66021f21f0ec8508cb740ef6536a2243f74c47fd5a898edb26839f
 
 PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
 PKG_USE_NINJA:=0
 PKG_BUILD_PARALLEL:=1
+
+MT76_LOCAL_DIR:=$(TOPDIR)/../mt76
+ifneq ($(wildcard $(MT76_LOCAL_DIR)/Makefile),)
+  USE_SOURCE_DIR:=$(MT76_LOCAL_DIR)
+endif
 
 PKG_CONFIG_DEPENDS += \
 	CONFIG_PACKAGE_kmod-mt76-usb \
@@ -34,7 +39,7 @@ include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
 CMAKE_SOURCE_DIR:=$(PKG_BUILD_DIR)/tools
-CMAKE_BINARY_DIR:=$(PKG_BUILD_DIR)/tools
+CMAKE_BINARY_DIR:=$(KERNEL_BUILD_DIR)/mt76-tools
 
 define KernelPackage/mt76-default
   SUBMENU:=Wireless Drivers
@@ -530,7 +535,7 @@ define Build/Compile
 		M="$(PKG_BUILD_DIR)" \
 		NOSTDINC_FLAGS="$(NOSTDINC_FLAGS)" \
 		modules
-	$(MAKE) -C $(PKG_BUILD_DIR)/tools
+	$(MAKE) -C $(CMAKE_BINARY_DIR)
 endef
 
 define Build/Install
@@ -741,7 +746,7 @@ endef
 
 define Package/mt76-test/install
 	mkdir -p $(1)/usr/sbin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/tools/mt76-test $(1)/usr/sbin
+	$(INSTALL_BIN) $(CMAKE_BINARY_DIR)/mt76-test $(1)/usr/sbin
 endef
 
 define Build/InstallDev
