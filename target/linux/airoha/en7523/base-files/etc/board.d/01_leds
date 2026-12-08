@@ -20,6 +20,9 @@ case "$board" in
     ucidef_set_led_netdev "lan4" "lan4" "mt7530-0:0c:green:lan" "lan4" "link"
     ucidef_set_led_netdev "lan4-act" "lan4-act" "mt7530-0:0c:yellow:activity" "lan4" "link_1000 tx rx"
     ;;
+  fiberhome,sr1041f)
+    ucidef_set_led_default "wan_err" "wan_err" "red:wan-22" "default-off"
+    ;;
   mitrastar,gpt-2742gx4x5v6)
     ucidef_set_led_netdev "lan4" "lan4" "mt7530-0:09:green:lan" "lan4" "link"
     ucidef_set_led_netdev "lan4-act" "lan4-act" "mt7530-0:09:yellow:activity" "lan4" "link_1000 tx rx"

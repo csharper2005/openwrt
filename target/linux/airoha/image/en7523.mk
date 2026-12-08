@@ -20,6 +20,15 @@ define Device/askey_rtf8225vw
 endef
 TARGET_DEVICES += askey_rtf8225vw
 
+define Device/fiberhome_sr1041f
+  $(Device/FitImage)
+  DEVICE_VENDOR := Fiberhome
+  DEVICE_MODEL := SR1041F
+  DEVICE_PACKAGES += hostapd-mbedtls wpa-supplicant-mbedtls \
+                     kmod-mt7915e kmod-mt7916-firmware airoha-en7523-kite-npu-firmware
+endef
+TARGET_DEVICES += fiberhome_sr1041f
+
 define Device/genexis_arcee
   $(Device/FitImage)
   DEVICE_VENDOR := Heimgard
