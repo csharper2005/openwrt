@@ -298,7 +298,7 @@ new maping:
 };
 
 &xdsl {
-	// status = "okay";
+	status = "okay";
 
 	nvmem-cells = <&macaddr 0>;
 	nvmem-cell-names = "mac-address";
@@ -310,18 +310,26 @@ new maping:
 
 &gsw_port0 {
 	status = "okay";
+
+	label = "lan4";
 };
 
 &gsw_port1 {
 	status = "okay";
+
+	label = "lan3";
 };
 
 &gsw_port2 {
 	status = "okay";
+
+	label = "lan2";
 };
 
 &gsw_port3 {
 	status = "okay";
+
+	label = "lan1";
 };
 
 &gsw_port4 {
@@ -383,4 +391,34 @@ new maping:
 	pinctrl-0 = <&swp5_led0>;
 	color = <LED_COLOR_ID_GREEN>;
 	function = LED_FUNCTION_WAN;
+};
+
+&swp1_led0 {
+	mux {
+		groups = "gpio38";
+	};
+};
+
+&swp2_led0 {
+	mux {
+		groups = "gpio36";
+	};
+};
+
+&swp3_led0 {
+	mux {
+		groups = "gpio34";
+	};
+};
+
+&swp4_led0 {
+	mux {
+		groups = "gpio32";
+	};
+};
+
+&swp5_led0 {
+	mux {
+		groups = "gpio30";
+	};
 };
