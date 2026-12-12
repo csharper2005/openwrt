@@ -3,6 +3,13 @@ RAMFS_COPY_BIN='fitblk fit_check_sign'
 
 ROUTERBOOT_LOADER_MTD_SIZE=$((512 * 1024))
 
+h3c_initial_setup()
+{
+	[ "$(rootfs_type)" = "tmpfs" ] || return 0
+
+	fw_setenv bootcmd "flash read 0xc0000 0x800000 0x85000000; bootm 0x85000000"
+}
+
 platform_check_image_mikrotik_nand() {
 	local image="$1"
 	local fit_tmp="/tmp/mikrotik-fit-check.itb"
@@ -128,6 +135,10 @@ platform_check_image() {
     fit_check_image "$1"
     return $?
     ;;
+  h3c,hl202-du)
+    nand_do_platform_check "$board" "$1"
+    return $?
+    ;;
   mikrotik,e50ug |\
   mikrotik,e60iugs |\
   mikrotik,e62iugs-2axd5axt)
@@ -137,4 +148,16 @@ platform_check_image() {
   esac
 
   return 0
+}
+
+platform_pre_upgrade() {
+	local board=$(board_name)
+
+	case "$board" in
+	h3c,hl202-du)
+		h3c_initial_setup
+		;;
+	*)
+		;;
+	esac
 }
