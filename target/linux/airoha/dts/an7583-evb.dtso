@@ -85,7 +85,7 @@
 
 /* GDM2 seems to be connected to PON */
 /*
- *&gdm2 {
+ *&gdm2_eth {
  *	status = "disabled";
  *
  *	phy-handle = <&as21xx_0>;
