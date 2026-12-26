@@ -1,8 +1,10 @@
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=2.10
-PKG_RELEASE:=5
-PKG_HASH:=88215a62291b9ba87da8e50b077741103cdc08fb6c9e1ebd34dfaace746d3201
+PKG_VERSION:=2.16.0
+PKG_LTS:=1
+PKG_RELEASE:=1
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=
 
 PKG_MAINTAINER:=Christian Marangi <ansuelsmth@gmail.com>
 
@@ -54,8 +56,6 @@ define Trusted-Firmware-A/en7523-bl1
   NAME:=Airoha EN7523 BL1
   BUILD_SUBTARGET:=en7523
   SOC:=EN7523
-  PREBUILT:=1
-  PREBUILT_IMAGE:=$(PKG_BUILD_DIR)/plat/ecnt/blobs/en7523/bl1.bin
   DEFAULT:=y
 endef
 
@@ -118,8 +118,6 @@ define Trusted-Firmware-A/en7523-bl31
   NAME:=Airoha EN7523 BL31
   BUILD_SUBTARGET:=en7523
   SOC:=EN7523
-  PREBUILT:=1
-  PREBUILT_IMAGE:=$(PKG_BUILD_DIR)/plat/ecnt/blobs/en7523/bl31.bin
   DEFAULT:=y
 endef
 
@@ -138,8 +136,13 @@ TFA_SOC_FLAGS = \
 	$(if $(filter EN7581 AN7583,$(SOC)),TCSUPPORT_UBOOT_64BIT=1) \
 	$(if $(filter EN7581 AN7583,$(SOC)),TCSUPPORT_EMMC=1)
 
+EN7523_LDFLAGS:=-Wl,--no-warn-execstack
+EN7523_LDFLAGS_AARCH64:=$(EN7523_LDFLAGS) -Wl,--no-warn-rwx-segments
+
 TFA_MAKE_FLAGS= \
 	ARM32TOOLCHAIN_BASE=$(PKG_BUILD_DIR)/$(BL2_GCC_SOURCE)/bin/arm-none-eabi- \
+	$(if $(and $(filter bl2,$(ATF_STAGE)),$(filter EN7581 AN7583,$(SOC))),CROSS_COMPILE=$(PKG_BUILD_DIR)/$(BL2_GCC_SOURCE)/bin/arm-none-eabi-) \
+	$(if $(and $(filter bl31,$(ATF_STAGE)),$(filter EN7523,$(SOC))),CROSS_COMPILE=$(PKG_BUILD_DIR)/$(BL31_GCC_SOURCE)/bin/aarch64-none-elf-) \
 	MBEDTLS_DIR=$(PKG_BUILD_DIR)/$(MBEDTLS_SOURCE) \
 	ARCH=$(ARCH) \
 	$(if $(filter aarch32,$(ARCH)),AARCH32_INSTRUCTION_SET=A32) \
@@ -151,7 +154,7 @@ TFA_MAKE_FLAGS= \
 	$(if $(or $(filter EN7523,$(SOC)),$(filter bl2,$(ATF_STAGE))),TCSUPPORT_BL2_OPTIMIZATION=1) \
 	$(if $(filter EN7523,$(SOC)),TCSUPPORT_UBI_SUPPORT=1) \
 	$(if $(filter EN7523,$(SOC)),BSP_CFLAGS="$(EN7523_BSP_CFLAGS)") \
-	$(if $(filter EN7523,$(SOC)),LDFLAGS="--no-warn-execstack") \
+	$(if $(filter EN7523,$(SOC)),LDFLAGS="$(if $(filter aarch64,$(ARCH)),$(EN7523_LDFLAGS_AARCH64),$(EN7523_LDFLAGS))") \
 	TOOLS_DIR=$(STAGING_DIR_HOST)/bin
 
 BL2_GCC_NAME:=arm-gnu-toolchain
@@ -169,49 +172,49 @@ else
 endif
 endef
 
+BL31_GCC_NAME:=arm-gnu-toolchain
+BL31_GCC_RELEASE:=15.3.rel1
+BL31_GCC_VERSION:=$(HOST_ARCH)-aarch64-none-elf
+BL31_GCC_SOURCE=$(BL31_GCC_NAME)-$(BL31_GCC_RELEASE)-$(BL31_GCC_VERSION)
+
+define Download/bl31-toolchain
+  FILE:=$(BL31_GCC_SOURCE).tar.xz
+  URL:=https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/$(BL31_GCC_RELEASE)/
+ifeq ($(HOST_ARCH),aarch64)
+  HASH:=a1c6fdda8b479ea3e235d38dc0994790b840648b60e9fbaf88c82ca117a7a2df
+else
+  HASH:=1b07847728d455f18895f1ebd5d71a40f2ccb7cb3a84ca9a874d7f961a318ce4
+endif
+endef
+
+ATF_AIROHA_DATE:=2026-12-26
+ATF_AIROHA_VERSION:=a6378acfd50a28363d5a47aba19775cf625b4df0
+ATF_AIROHA_SHORT:=a6378acf
+ATF_AIROHA_MIRROR_HASH:=2e01b6a1877669cc98ac78a3e15ccfe67a83438114a91d8d760c793f1e236d6e
+
 define Download/atf-airoha
-  SOURCE_DATE:=2026-11-15
-  SOURCE_VERSION:=832520c65e8bfd9bd176411f16741f5ea5f9f7df
+  SOURCE_DATE:=$(ATF_AIROHA_DATE)
+  SOURCE_VERSION:=$(ATF_AIROHA_VERSION)
   URL:=https://sirherobrine23.com.br/airoha/atf-airoha.git
   PROTO:=git
-  FILE:=atf-airoha-$$$$(subst -,.,$$$$(SOURCE_DATE))~$$$$(call version_abbrev,$$$$(SOURCE_VERSION)).tar.zst
+  FILE:=atf-airoha-$(subst -,.,$(ATF_AIROHA_DATE))~$(ATF_AIROHA_SHORT).tar.zst
+  MIRROR_HASH:=$(ATF_AIROHA_MIRROR_HASH)
   SUBDIR:=atf-airoha
 endef
 
 define Download/atf-airoha-host
   $(call Download/atf-airoha)
-  FILE:=atf-airoha-host-$$$$(subst -,.,$$$$(SOURCE_DATE))~$$$$(call version_abbrev,$$$$(SOURCE_VERSION)).tar.zst
+  FILE:=atf-airoha-host-$(subst -,.,$(ATF_AIROHA_DATE))~$(ATF_AIROHA_SHORT).tar.zst
 endef
 
 MBEDTLS_NAME:=mbedtls
-MBEDTLS_RELEASE:=3.4.1
+MBEDTLS_RELEASE:=3.6.8
 MBEDTLS_SOURCE:=$(MBEDTLS_NAME)-$(MBEDTLS_RELEASE)
 
 define Download/mbedtls
-  FILE:=$(MBEDTLS_SOURCE).tar.zst
-  PROTO:=git
-  URL:=https://github.com/Mbed-TLS/mbedtls.git
-  SOURCE_VERSION:=72718dd87e087215ce9155a826ee5a66cfbe9631
-  MIRROR_HASH:=482e699edb915f8530c99f680ac69783036d96d461eebc95382d19a6064e906b
-  SUBDIR:=$(MBEDTLS_SOURCE)
-endef
-
-# atf-airoha is a thin overlay (plat/ecnt + a handful of core files), not a
-# full trusted-firmware-a checkout, so the upstream v2.10.0 tree it overlays
-# onto has to be fetched separately -- Build/Prepare/Default (driven by the
-# generic PKG_VERSION/PKG_HASH via include/trusted-firmware-a.mk) turns out
-# to be a no-op here (PKG_SOURCE_PROTO ends up already set to "git" by the
-# time that file's `ifndef PKG_SOURCE_PROTO` guard runs, so it never fills in
-# PKG_SOURCE/PKG_SOURCE_URL, and PKG_UNPACK degrades to plain `true`), so
-# fetch it explicitly instead of relying on that mechanism.
-TFA_UPSTREAM_SOURCE:=trusted-firmware-a-v2.10.0
-
-define Download/trusted-firmware-a-upstream
-  FILE:=$(TFA_UPSTREAM_SOURCE).tar.zst
-  PROTO:=git
-  URL:=https://github.com/TrustedFirmware-A/trusted-firmware-a.git
-  SOURCE_VERSION:=43be12f34a131ee6b32dbf3d954c1ab943690fad
-  SUBDIR:=$(TFA_UPSTREAM_SOURCE)
+  FILE:=$(MBEDTLS_SOURCE).tar.bz2
+  URL:=https://github.com/Mbed-TLS/mbedtls/releases/download/$(MBEDTLS_SOURCE)/
+  HASH:=bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b
 endef
 
 define Host/Prepare
@@ -242,22 +245,26 @@ define Build/Prepare
 		$(TAR) -C $(PKG_BUILD_DIR) -xf $(DL_DIR)/$(FILE)
 	)
 
-	$(eval $(call Download,trusted-firmware-a-upstream))
+	# EN7523 is an AArch32 OpenWrt target, so building BL31 from source needs
+	# a bare-metal AArch64 compiler.
+	$(if $(and $(filter bl31,$(ATF_STAGE)),$(filter EN7523,$(SOC))),
+		$(eval $(call Download,bl31-toolchain))
+		$(TAR) -C $(PKG_BUILD_DIR) -xf $(DL_DIR)/$(FILE)
+	)
+
+	# atf-airoha is a full TF-A v2.16.0 LTS tree.
+	$(eval $(call Download,atf-airoha))
 	$(TAR) -C $(PKG_BUILD_DIR) --strip-components=1 -xf $(DL_DIR)/$(FILE)
 
 	$(eval $(call Download,mbedtls))
 	$(TAR) -C $(PKG_BUILD_DIR) -xf $(DL_DIR)/$(FILE)
-
-	# atf-airoha overlays plat/ecnt (and a few core files it customizes) on
-	# top of the pristine upstream checkout above -- this must run last so
-	# its files win over the matching upstream ones.
-	$(eval $(call Download,atf-airoha))
-	$(TAR) -C $(PKG_BUILD_DIR) --strip-components=1 -xf $(DL_DIR)/$(FILE)
 	$(Build/Patch)
 endef
 
 define Build/Compile/bl1
-	$(Build/Compile/Trusted-Firmware-A) bl1
+	$(Build/Compile/Trusted-Firmware-A) TCSUPPORT_BL2_OPTIMIZATION= bl1
+	test -s $(PKG_BUILD_DIR)/build/$(PLAT)/release/bl1.bin
+	test "$$$$(stat -c %s $(PKG_BUILD_DIR)/build/$(PLAT)/release/bl1.bin)" -le 2048
 endef
 
 define Build/Compile/bl2
