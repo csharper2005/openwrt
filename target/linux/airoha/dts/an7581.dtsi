@@ -1260,7 +1260,7 @@
 					reg = <0>;
 					phy-mode = "internal";
 					status = "disabled";
-	
+
 					phys = <&xpon_phy>;
 					phy-names = "xpon";
 				};
