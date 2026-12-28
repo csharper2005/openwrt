@@ -171,6 +171,10 @@
 	status = "okay";
 };
 
+&voice_bus {
+	status = "okay";
+};
+
 &pcm0 {
 	status = "okay";
 	/* DXS/PEF32001 frames 16-bit linear samples big-endian on the highway. */

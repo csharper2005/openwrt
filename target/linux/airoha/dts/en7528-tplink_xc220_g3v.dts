@@ -175,6 +175,11 @@
 	};
 };
 
+&voice_bus {
+	airoha,pinctrl-state = "pcm1";
+	status = "okay";
+};
+
 &pcm0 {
 	/* Single FXS line (only "FXS1" is wired out on this board) -- channel 0 only. */
 	airoha,dma-channel-mask = <0x01>;

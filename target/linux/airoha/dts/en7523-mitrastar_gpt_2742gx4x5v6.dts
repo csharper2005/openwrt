@@ -239,11 +239,15 @@ New Maping:
 	};
 };
 
-&pcm0 {
-	/* CSI owns the shared pins. Do not select the default pcm1 state. */
-	/delete-property/ pinctrl-names;
-	/delete-property/ pinctrl-0;
+&voice_bus {
+	/* Polling, one chip: do not claim INT or the optional CS1 pads.
+	 * INT overlaps the PON LED; CS1 overlaps the power LED in this pinctrl.
+	 */
+	pinctrl-2 = <&mitra_dxs_csi_pins>;
+	status = "okay";
+};
 
+&pcm0 {
 	airoha,dma-channel-mask = <0x01>;
 	/* OEM: DXS RX byte slot 3, TX byte slot 4 -> SoC TX/RX 24/32 bits. */
 	airoha,tx-slot-config = <0x10301018 0x10501040 0x10701060 0x10901080>;
@@ -257,10 +261,6 @@ New Maping:
 
 &isi0 {
 	compatible = "airoha,en7523-csi-spi";
-	/* Polling, one chip: do not claim INT or the optional CS1 pads.
-	 * INT overlaps the PON LED; CS1 overlaps the power LED in this pinctrl.
-	 */
-	pinctrl-0 = <&mitra_dxs_csi_pins>;
 	status = "okay";
 
 	dxs0: slic@0 {

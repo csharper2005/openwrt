@@ -208,9 +208,15 @@
 
 /*
  * One PEF32002/DXS102 provides two FXS ports over CSI/PCM1.
- * pcm1_pins uses GPIO12-15, not GPIO25-28. The PCM consumer owns
- * this group; do not request it again from the serial controller.
+ * pcm1_pins uses GPIO12-15, not GPIO25-28. Do not select pcm_spi
+ * (GPIO4-7) or pcm_spi_rst (GPIO2): this board uses GPIO5 for a
+ * button and GPIO2 for a PON LED.
  */
+&voice_bus {
+	airoha,pinctrl-state = "pcm1";
+	status = "okay";
+};
+
 &pcm0 {
 	airoha,dma-channel-mask = <0x3>;
 	status = "okay";
@@ -223,14 +229,6 @@
 	reset-names = "isi";
 	/delete-property/ airoha,legacy-scu-programming;
 	/delete-property/ airoha,zsi-gap-us;
-
-	/*
-	 * Do not inherit pcm_spi (GPIO4-7) or pcm_spi_rst (GPIO2):
-	 * this board uses GPIO5 for a button and GPIO2 for a PON LED.
-	 * CSI shares PCM1; PCM1 pinmux is selected by pcm0 above.
-	 */
-	/delete-property/ pinctrl-names;
-	/delete-property/ pinctrl-0;
 	status = "okay";
 
 	dxs0: slic@0 {

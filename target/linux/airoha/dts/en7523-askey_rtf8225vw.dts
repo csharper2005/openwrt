@@ -195,14 +195,13 @@ New Maping:
 
 /*
  * PEF32001 control is carried over CSI multiplexed with the PCM pins.
- *
- * Let the CSI controller own pcm_spi_pins. Otherwise pcm0 would first
- * select pcm1_pins and conflict with the CSI pinmux.
+ * voice_bus owns the shared pcm_spi_pins pinmux.
  */
-&pcm0 {
-	/delete-property/ pinctrl-names;
-	/delete-property/ pinctrl-0;
+&voice_bus {
+	// status = "okay";
+};
 
+&pcm0 {
 	airoha,dma-channel-mask = <0x3>;
 	// status = "okay";
 };

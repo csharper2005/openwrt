@@ -194,19 +194,18 @@ New Maping:
 	};
 };
 
-&pcm0 {
-	/delete-property/ pinctrl-names;
-	/delete-property/ pinctrl-0;
+&voice_bus {
+	pinctrl-2 = <&pcm_spi_pins>;
+	status = "okay";
+};
 
+&pcm0 {
 	airoha,dma-channel-mask = <0x01>;
 	airoha,pcm-swap-samples;
 	status = "okay";
 };
 
 &isi0 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&pcm_spi_pins>;
-
 	status = "okay";
 
 	proslic@0 {

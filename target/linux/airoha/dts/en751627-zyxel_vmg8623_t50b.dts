@@ -286,6 +286,36 @@ new maping:
 	};
 };
 
+/*
+ * Two FXS ports driven by a Skyworks/SiLabs Si3228x (Si3228Q, LCQC BOM)
+ * over ISI multiplexed onto the PCM1 pins (GPIO 12-15). GPIO 2-6 are used
+ * by keys and LEDs on this board, so voice_bus selects "pcm1".
+ */
+&voice_bus {
+	airoha,pinctrl-state = "pcm1";
+	status = "okay";
+};
+
+&pcm0 {
+	airoha,dma-channel-mask = <0x03>;
+	status = "okay";
+};
+
+&isi0 {
+	status = "okay";
+
+	proslic0: proslic@0 {
+		compatible = "silabs,si3228x";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+		spi-cpha;
+		spi-cpol;
+
+		airoha,pcm = <&pcm0>;
+		airoha,pcm-channels = <0 1>;
+	};
+};
+
 &eth {
 	status = "okay";
 };
