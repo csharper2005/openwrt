@@ -292,13 +292,16 @@ new maping:
  * by keys and LEDs on this board, so voice_bus selects "pcm1".
  */
 &voice_bus {
-	airoha,pinctrl-state = "pcm1";
 	status = "okay";
+
+	airoha,pinctrl-state = "pcm1";
 };
 
 &pcm0 {
-	airoha,dma-channel-mask = <0x03>;
 	status = "okay";
+
+	airoha,dma-channel-mask = <0x03>;
+	airoha,pcm-swap-samples = <0x0>;
 };
 
 &isi0 {
